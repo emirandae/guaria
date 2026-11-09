@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(${categoria != null ? categoria.nombre : #messages.msg('catalogo.titulo')})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-contenedor">
+            <nav class="g-migas" th:aria-label="#{plantilla.migas}">
+                <a th:href="@{/}">[[#{plantilla.inicio}]]</a> /
+                <th:block th:if="${categoria != null}">
+                    <a th:if="${filtro.buscando}" th:href="@{/catalogo(categoria=${categoria.slug})}">[[${categoria.nombre}]]</a>
+                    <span th:unless="${filtro.buscando}">[[${categoria.nombre}]]</span>
+                </th:block>
+                <span th:if="${categoria == null and !filtro.buscando}">[[#{catalogo.titulo}]]</span>
+                <th:block th:if="${filtro.buscando}">
+                    <span th:if="${categoria != null}"> / </span>[[#{catalogo.busqueda}]]
+                </th:block>
+            </nav>
+
+            <!-- Encabezado: categoría (HU-01), búsqueda (HU-02) o catálogo completo -->
+            <div class="g-catalogo__cabeza">
+                <th:block th:if="${filtro.buscando}">
+                    <h1>[[#{catalogo.resultadosPara(${filtro.texto})}]]</h1>
+                    <p th:if="${categoria != null}">
+                        [[#{catalogo.enCategoria(${categoria.nombre})}]]
+                        <a th:href="@{/catalogo(q=${filtro.texto})}" class="g-enlace">[[#{catalogo.buscarEnTodo}]]</a>
+                    </p>
+                    <p th:if="${categoria == null}">[[#{catalogo.busquedaAyuda}]]</p>
+                </th:block>
+                <th:block th:unless="${filtro.buscando}">
+                    <h1>[[${categoria != null ? categoria.nombre : #messages.msg('catalogo.todo')}]]</h1>
+                    <p>[[${categoria != null ? categoria.descripcion : #messages.msg('catalogo.todoTexto')}]]</p>
+                </th:block>
+            </div>
+
+            <div th:if="${filtro.busquedaCorta}" class="g-alerta g-alerta--aviso" role="status">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <p>[[#{buscador.minimo}]]</p>
+            </div>
+
+            <div class="g-catalogo">
+                <!-- Filtros (HU-03): se combinan entre sí y se envían en la dirección -->
+                <aside>
+                    <form id="formFiltros" class="g-filtros js-filtros" th:action="@{/catalogo}" method="get">
+                        <input th:if="${categoria != null}" type="hidden" name="categoria" th:value="${categoria.slug}"/>
+                        <input th:if="${filtro.buscando}" type="hidden" name="q" th:value="${filtro.texto}"/>
+                        <div class="g-filtros__cabeza">
+                            <h2>[[#{catalogo.filtros}]]</h2>
+                            <a th:if="${filtro.conFiltros}" th:href="@{${filtro.urlLimpia}}">[[#{catalogo.limpiar}]]</a>
+                        </div>
+                        <fieldset th:if="${!conteoProvincias.empty}">
+                            <legend>[[#{catalogo.provincia}]]</legend>
+                            <label class="g-check" th:each="cp : ${conteoProvincias}">
+                                <input type="checkbox" name="provincia" th:value="${cp.provincia}"
+                                       th:checked="${filtro.tieneProvincia(cp.provincia)}"/>
+                                <span>[[${cp.provincia}]]</span>
+                                <span class="g-check__cantidad">[[${cp.cantidad}]]</span>
+                            </label>
+                        </fieldset>
+                        <fieldset>
+                            <legend>[[#{catalogo.precio}]]</legend>
+                            <div class="g-rango">
+                                <div>
+                                    <label for="precioMin">[[#{catalogo.minimo}]]</label>
+                                    <input id="precioMin" name="min" type="number" min="0" step="any" inputmode="numeric"
+                                           class="g-input" th:value="${filtro.min}" placeholder="0"/>
+                                </div>
+                                <div>
+                                    <label for="precioMax">[[#{catalogo.maximo}]]</label>
+                                    <input id="precioMax" name="max" type="number" min="0" step="any" inputmode="numeric"
+                                           class="g-input" th:value="${filtro.max}" placeholder="50000"/>
+                                </div>
+                            </div>
+                        </fieldset>
+                        <fieldset>
+                            <legend>[[#{catalogo.disponibilidad}]]</legend>
+                            <label class="g-check">
+                                <input type="checkbox" name="disponible" value="true" th:checked="${filtro.disponible}"/>
+                                <span>[[#{catalogo.soloDisponibles}]]</span>
+                            </label>
+                        </fieldset>
+                        <button type="submit" class="g-btn g-btn--primario g-btn--bloque">[[#{catalogo.aplicar}]]</button>
+                    </form>
+                </aside>
+
+                <section th:aria-label="#{catalogo.titulo}">
+                    <div class="g-catalogo__barra">
+                        <strong role="status">[[#{catalogo.resultados(${pagina.totalElements})}]]</strong>
+                        <label class="g-orden">
+                            [[#{catalogo.ordenar}]]
+                            <select name="orden" form="formFiltros" class="g-select js-autoenviar">
+                                <option value="novedad" th:selected="${filtro.orden == 'novedad'}">[[#{catalogo.orden.novedad}]]</option>
+                                <option value="precio-asc" th:selected="${filtro.orden == 'precio-asc'}">[[#{catalogo.orden.precioAsc}]]</option>
+                                <option value="precio-desc" th:selected="${filtro.orden == 'precio-desc'}">[[#{catalogo.orden.precioDesc}]]</option>
+                                <option value="calificacion" th:selected="${filtro.orden == 'calificacion'}">[[#{catalogo.orden.calificacion}]]</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <!-- Sin resultados (HU-02): mensaje y enlaces a las categorías -->
+                    <div th:if="${pagina.empty}" class="g-vacio">
+                        <span class="g-vacio__icono"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+                        <h2 th:if="${filtro.buscando}">[[#{catalogo.vacio.busqueda(${filtro.texto})}]]</h2>
+                        <h2 th:unless="${filtro.buscando}">[[#{catalogo.vacio.filtros}]]</h2>
+                        <p>[[#{catalogo.vacio.texto}]]</p>
+                        <div class="g-chips">
+                            <a th:each="c : ${categoriasMenu}" th:href="@{/catalogo(categoria=${c.slug})}" class="g-chip">[[${c.nombre}]]</a>
+                        </div>
+                        <p th:if="${filtro.conFiltros}" style="margin: 20px 0 0">
+                            <a th:href="@{${filtro.urlLimpia}}" class="g-enlace">[[#{catalogo.limpiar}]]</a>
+                        </p>
+                    </div>
+
+                    <div th:unless="${pagina.empty}" class="g-productos g-productos--3">
+                        <th:block th:each="p : ${pagina.content}">
+                            <article th:replace="~{general/fragmentos :: tarjeta(${p})}"></article>
+                        </th:block>
+                    </div>
+
+                    <!-- Paginación de 12 en 12 (HU-01) conservando filtros y orden -->
+                    <nav class="g-paginacion" th:if="${pagina.totalPages > 1}" th:aria-label="#{catalogo.paginas}">
+                        <span>[[#{catalogo.mostrando(${pagina.number * pagina.size + 1}, ${pagina.number * pagina.size + pagina.numberOfElements}, ${pagina.totalElements})}]]</span>
+                        <div class="g-paginacion__botones">
+                            <a th:if="${pagina.hasPrevious()}" th:href="@{${filtro.url(pagina.number)}}" rel="prev">[[#{catalogo.anterior}]]</a>
+                            <span th:unless="${pagina.hasPrevious()}" class="inactivo">[[#{catalogo.anterior}]]</span>
+                            <th:block th:each="n : ${#numbers.sequence(1, pagina.totalPages)}">
+                                <span th:if="${n == pagina.number + 1}" class="actual" aria-current="page">[[${n}]]</span>
+                                <a th:unless="${n == pagina.number + 1}" th:href="@{${filtro.url(n)}}">[[${n}]]</a>
+                            </th:block>
+                            <a th:if="${pagina.hasNext()}" th:href="@{${filtro.url(pagina.number + 2)}}" rel="next">[[#{catalogo.siguiente}]]</a>
+                            <span th:unless="${pagina.hasNext()}" class="inactivo">[[#{catalogo.siguiente}]]</span>
+                        </div>
+                    </nav>
+                </section>
+            </div>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>
