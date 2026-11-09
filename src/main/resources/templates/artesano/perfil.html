@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(${artesano.nombreTaller})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main>
+            <!-- Perfil (HU-05): foto, taller, cantón y provincia, técnica e historia -->
+            <section class="g-perfil">
+                <div class="g-contenedor">
+                    <nav class="g-migas" th:aria-label="#{plantilla.migas}">
+                        <a th:href="@{/}">[[#{plantilla.inicio}]]</a> /
+                        <a th:href="@{/artesano/listado}">[[#{plantilla.artesanos}]]</a> /
+                        <span>[[${artesano.nombreTaller}]]</span>
+                    </nav>
+                    <div class="g-perfil__rejilla">
+                        <img class="g-perfil__foto"
+                             th:src="@{${artesano.rutaImagen != null ? artesano.rutaImagen : '/img/sin-foto.svg'}}"
+                             th:alt="#{artesano.fotoDe(${artesano.nombreTaller})}"/>
+                        <div>
+                            <p class="g-eyebrow">[[${artesano.comunidad != null ? artesano.comunidad + ', ' : ''}]][[${artesano.canton}]] · [[${artesano.provincia}]]</p>
+                            <h1>[[${artesano.nombreTaller}]]</h1>
+                            <p class="g-perfil__lema" th:if="${artesano.responsable}">[[${artesano.responsable}]]</p>
+                            <div class="g-perfil__historia">
+                                <p th:each="parrafo : ${artesano.parrafos}">[[${parrafo}]]</p>
+                            </div>
+                            <div class="g-ficha">
+                                <div><span>[[#{artesano.tecnica}]]</span><strong>[[${artesano.tecnica}]]</strong></div>
+                                <div><span>[[#{artesano.ubicacion}]]</span><strong>[[${artesano.ubicacion}]]</strong></div>
+                                <div><span>[[#{artesano.enTienda}]]</span><strong>[[${productos.size()}]]</strong></div>
+                                <div th:if="${artesano.fechaCreacion != null}"><span>[[#{artesano.desde}]]</span><strong>[[${@formato.mesAnio(artesano.fechaCreacion)}]]</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Todos sus productos disponibles (HU-05) -->
+            <section class="g-seccion">
+                <div class="g-contenedor">
+                    <div class="g-seccion__cabeza">
+                        <h2>[[#{artesano.productosDe(${artesano.nombreTaller})}]]</h2>
+                        <span class="g-texto-2">[[#{artesano.resumenProductos(${productos.size()}, ${agotados})}]]</span>
+                    </div>
+                    <div th:if="${productos.empty}" class="g-vacio">
+                        <p>[[#{artesano.sinProductos}]]</p>
+                        <a th:href="@{/catalogo}" class="g-btn g-btn--secundario">[[#{inicio.explorar}]]</a>
+                    </div>
+                    <div th:unless="${productos.empty}" class="g-productos">
+                        <th:block th:each="p : ${productos}">
+                            <article th:replace="~{general/fragmentos :: tarjeta(${p})}"></article>
+                        </th:block>
+                    </div>
+                </div>
+            </section>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

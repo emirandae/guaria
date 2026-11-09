@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(${producto.nombre})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-contenedor">
+            <nav class="g-migas" th:aria-label="#{plantilla.migas}">
+                <a th:href="@{/}">[[#{plantilla.inicio}]]</a> /
+                <a th:href="@{/catalogo(categoria=${producto.categoria.slug})}">[[${producto.categoria.nombre}]]</a> /
+                <span>[[${producto.nombre}]]</span>
+            </nav>
+
+            <div class="g-detalle">
+                <!-- Galería: hasta 5 fotos (HU-04) -->
+                <div class="g-galeria js-galeria" th:with="total=${producto.imagenes.size()}">
+                    <div class="g-galeria__principal">
+                        <img class="js-galeria-principal" th:src="@{${producto.portada}}" th:alt="${producto.nombre}"/>
+                        <span th:if="${total > 1}" class="g-galeria__contador js-galeria-contador"
+                              th:data-plantilla="#{producto.fotoDe('{n}', ${total})}">[[#{producto.fotoDe(1, ${total})}]]</span>
+                    </div>
+                    <div th:if="${total > 1}" class="g-galeria__miniaturas">
+                        <button type="button" th:each="img, st : ${producto.imagenes}"
+                                th:data-src="@{${img.rutaImagen}}" th:data-indice="${st.count}"
+                                th:aria-current="${st.first}"
+                                th:aria-label="#{producto.verFoto(${st.count})}">
+                            <img th:src="@{${img.rutaImagen}}" alt=""/>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <!-- Artesano y comunidad, con enlace al perfil (HU-05) -->
+                    <p class="g-detalle__origen">
+                        <a th:href="@{/artesano/{id}(id=${producto.artesano.idArtesano})}">[[${producto.artesano.nombreTaller}]] · [[${producto.artesano.origen}]]</a>
+                    </p>
+                    <h1>[[${producto.nombre}]]</h1>
+                    <div class="g-estrellas" th:if="${producto.numResenas != null and producto.numResenas > 0}">
+                        <span th:replace="~{general/fragmentos :: estrellas(${producto.estrellas})}"></span>
+                        <span><strong>[[${producto.notaTexto}]]</strong> · [[#{producto.resenas(${producto.numResenas})}]]</span>
+                    </div>
+                    <div class="g-detalle__precio">
+                        <span class="g-precio">[[${@formato.colones(producto.precio)}]]</span>
+                        <span>[[#{producto.ivaIncluido}]]</span>
+                    </div>
+                    <!-- Quedan 3 o menos (HU-04) -->
+                    <span th:if="${producto.stockBajo}" class="g-pastilla g-pastilla--pocas" role="status">[[#{producto.quedanUnidades(${producto.existencias})}]]</span>
+                    <span th:if="${producto.agotado}" class="g-pastilla g-pastilla--agotado" role="status">[[#{producto.agotado}]]</span>
+                    <span th:if="${!producto.agotado and !producto.stockBajo}" class="g-pastilla g-pastilla--ok">[[#{producto.disponible}]]</span>
+
+                    <p class="g-detalle__descripcion" th:if="${producto.descripcion}">[[${producto.descripcion}]]</p>
+
+                    <dl class="g-ficha-tecnica">
+                        <th:block th:if="${producto.materiales}">
+                            <dt>[[#{producto.materiales}]]</dt>
+                            <dd>[[${producto.materiales}]]</dd>
+                        </th:block>
+                        <th:block th:if="${producto.medidas}">
+                            <dt>[[#{producto.medidas}]]</dt>
+                            <dd>[[${producto.medidas}]]</dd>
+                        </th:block>
+                        <dt>[[#{producto.hechoPor}]]</dt>
+                        <dd><a th:href="@{/artesano/{id}(id=${producto.artesano.idArtesano})}" class="g-enlace">[[${producto.artesano.nombreTaller}]]</a></dd>
+                        <dt>[[#{producto.comunidad}]]</dt>
+                        <dd>[[${producto.artesano.comunidad != null ? producto.artesano.comunidad + ', ' : ''}]][[${producto.artesano.canton}]], [[${producto.artesano.provincia}]]</dd>
+                        <dt>[[#{producto.categoria}]]</dt>
+                        <dd>[[${producto.categoria.nombre}]]</dd>
+                    </dl>
+
+                    <!-- Compra (HU-08): agotado desactiva el botón (HU-04) -->
+                    <div class="g-compra">
+                        <button th:if="${producto.agotado}" type="button" class="g-btn g-btn--primario" disabled="disabled">
+                            [[#{producto.agotado}]]
+                        </button>
+                        <form th:if="${!producto.agotado and sesionIniciada}" th:action="@{/carrito/agregar}" method="post">
+                            <input type="hidden" name="idProducto" th:value="${producto.idProducto}"/>
+                            <input type="hidden" name="destino" th:value="${urlActual}"/>
+                            <div class="g-cantidad js-cantidad">
+                                <button type="button" data-paso="-1" th:aria-label="#{carrito.menos}">&minus;</button>
+                                <input type="number" name="cantidad" value="1" min="1" th:max="${producto.existencias}"
+                                       th:aria-label="#{carrito.cantidad}"/>
+                                <button type="button" data-paso="1" th:aria-label="#{carrito.mas}">+</button>
+                            </div>
+                            <button type="submit" class="g-btn g-btn--primario">
+                                <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> [[#{producto.agregar}]]
+                            </button>
+                        </form>
+                        <a th:if="${!producto.agotado and !sesionIniciada}" class="g-btn g-btn--primario"
+                           th:href="@{/login(destino=${urlActual},motivo='carrito')}">
+                            <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> [[#{producto.agregar}]]
+                        </a>
+
+                        <!-- Guardar en favoritos (HU-13) -->
+                        <form th:if="${sesionIniciada}" class="js-fav" th:action="@{/favorito/alternar}" method="post">
+                            <input type="hidden" name="idProducto" th:value="${producto.idProducto}"/>
+                            <input type="hidden" name="destino" th:value="${urlActual}"/>
+                            <button type="submit" class="g-btn g-btn--secundario" th:with="fav=${favoritosIds.contains(producto.idProducto)}"
+                                    th:aria-pressed="${fav}"
+                                    th:data-guardar="#{favorito.guardar}" th:data-quitar="#{favorito.quitar}"
+                                    th:data-texto-guardar="#{producto.guardar}" th:data-texto-quitar="#{producto.guardado}">
+                                <i th:class="${fav} ? 'fa-solid fa-heart' : 'fa-regular fa-heart'" aria-hidden="true"></i>
+                                <span class="js-fav-texto">[[${fav} ? #{producto.guardado} : #{producto.guardar}]]</span>
+                            </button>
+                        </form>
+                        <a th:unless="${sesionIniciada}" class="g-btn g-btn--secundario"
+                           th:href="@{/login(destino=${urlActual},motivo='favoritos')}">
+                            <i class="fa-regular fa-heart" aria-hidden="true"></i> [[#{producto.guardar}]]
+                        </a>
+                    </div>
+
+                    <div class="g-envio">
+                        <div><i class="fa-solid fa-truck" aria-hidden="true"></i><span th:utext="#{producto.envio}"></span></div>
+                        <div><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span th:utext="#{producto.retiro}"></span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hecho por (HU-05) -->
+            <section class="g-hecho-por">
+                <img th:src="@{${producto.artesano.rutaImagen != null ? producto.artesano.rutaImagen : '/img/sin-foto.svg'}}" alt=""/>
+                <div>
+                    <p class="g-eyebrow">[[#{producto.hechoPor}]]</p>
+                    <h2>[[${producto.artesano.nombreTaller}]]</h2>
+                    <p>[[${producto.artesano.tecnica}]] · [[${producto.artesano.origen}]]</p>
+                </div>
+                <a th:href="@{/artesano/{id}(id=${producto.artesano.idArtesano})}" class="g-btn g-btn--secundario">[[#{producto.conocerTaller}]]</a>
+            </section>
+
+            <section th:unless="${masDelArtesano.empty}" style="padding-bottom: 72px">
+                <div class="g-seccion__cabeza">
+                    <h2>[[#{producto.masDe(${producto.artesano.nombreTaller})}]]</h2>
+                    <a th:href="@{/artesano/{id}(id=${producto.artesano.idArtesano})}" class="g-enlace">[[#{producto.verTodos(${totalDelArtesano})}]]</a>
+                </div>
+                <div class="g-productos">
+                    <th:block th:each="p : ${masDelArtesano}">
+                        <article th:replace="~{general/fragmentos :: tarjeta(${p})}"></article>
+                    </th:block>
+                </div>
+            </section>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>
