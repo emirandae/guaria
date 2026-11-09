@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{carrito.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-contenedor">
+            <ol class="g-pasos" th:aria-label="#{carrito.pasos}">
+                <li class="actual" aria-current="step"><span>1</span>[[#{carrito.paso1}]]</li>
+                <li><span>2</span>[[#{carrito.paso2}]]</li>
+                <li><span>3</span>[[#{carrito.paso3}]]</li>
+            </ol>
+            <h1 class="g-carrito__titulo">[[#{carrito.titulo}]] <small th:unless="${resumen.vacio}">[[#{carrito.productos(${resumen.unidades})}]]</small></h1>
+
+            <!-- Carrito vacío -->
+            <div th:if="${resumen.vacio}" class="g-vacio" style="margin-bottom: 72px">
+                <span class="g-vacio__icono"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i></span>
+                <h2>[[#{carrito.vacio}]]</h2>
+                <p>[[#{carrito.vacioTexto}]]</p>
+                <div class="g-chips">
+                    <a th:each="c : ${categoriasMenu}" th:href="@{/catalogo(categoria=${c.slug})}" class="g-chip">[[${c.nombre}]]</a>
+                </div>
+            </div>
+
+            <div th:unless="${resumen.vacio}" class="g-carrito">
+                <div>
+                    <div th:if="${resumen.conAvisos}" class="g-alerta g-alerta--aviso" role="status">
+                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                        <p>[[#{carrito.avisos}]]</p>
+                    </div>
+                    <!-- Líneas: cambiar la cantidad o eliminar recalcula los totales (HU-08) -->
+                    <div class="g-lineas">
+                        <article th:each="item : ${resumen.items}" class="g-linea"
+                                 th:classappend="${!item.disponible} ? 'g-linea--no-disponible'">
+                            <a th:href="@{/producto/{id}(id=${item.producto.idProducto})}">
+                                <img class="g-linea__foto" th:src="@{${item.producto.portada}}" th:alt="${item.producto.nombre}"/>
+                            </a>
+                            <div>
+                                <h2><a th:href="@{/producto/{id}(id=${item.producto.idProducto})}">[[${item.producto.nombre}]]</a></h2>
+                                <p>[[${item.producto.artesano.nombreTaller}]] · [[${item.producto.artesano.provincia}]]</p>
+                                <p>[[#{carrito.porUnidad(${@formato.colones(item.producto.precio)})}]]</p>
+                                <p th:if="${!item.disponible}" class="g-linea__aviso">[[#{carrito.lineaAgotada}]]</p>
+                                <p th:if="${item.disponible and item.excedeStock}" class="g-linea__aviso">[[#{carrito.lineaExcede(${item.producto.existencias})}]]</p>
+                            </div>
+                            <form th:action="@{/carrito/actualizar}" method="post" class="js-cantidad-form">
+                                <input type="hidden" name="idItem" th:value="${item.idItem}"/>
+                                <div class="g-cantidad js-cantidad">
+                                    <button type="button" data-paso="-1" th:aria-label="#{carrito.menos}">&minus;</button>
+                                    <input type="number" name="cantidad" th:value="${item.cantidad}" min="0"
+                                           th:max="${item.producto.existencias}"
+                                           th:aria-label="#{carrito.cantidadDe(${item.producto.nombre})}"/>
+                                    <button type="button" data-paso="1" th:aria-label="#{carrito.mas}">+</button>
+                                </div>
+                                <noscript><button type="submit" class="g-btn g-btn--claro g-btn--sm">[[#{accion.actualizar}]]</button></noscript>
+                            </form>
+                            <span class="g-linea__subtotal g-precio">[[${@formato.colones(item.subtotal)}]]</span>
+                            <form th:action="@{/carrito/eliminar}" method="post">
+                                <input type="hidden" name="idItem" th:value="${item.idItem}"/>
+                                <button type="submit" class="g-icono-btn" th:aria-label="#{carrito.eliminarDe(${item.producto.nombre})}">
+                                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </article>
+                    </div>
+                    <p style="margin: 24px 0 0">
+                        <a th:href="@{/catalogo}" class="g-enlace">&larr; [[#{carrito.seguir}]]</a>
+                    </p>
+                </div>
+
+                <!-- Resumen: subtotal sin IVA, IVA (13 %) y total -->
+                <aside class="g-resumen" th:aria-label="#{carrito.resumen}">
+                    <h2>[[#{carrito.resumen}]]</h2>
+                    <dl>
+                        <dt>[[#{carrito.subtotal}]]</dt>
+                        <dd>[[${@formato.colones(resumen.subtotalSinIva)}]]</dd>
+                        <dt>[[#{carrito.iva(${resumen.porcentajeIva})}]]</dt>
+                        <dd>[[${@formato.colones(resumen.iva)}]]</dd>
+                        <dt>[[#{carrito.envio}]]</dt>
+                        <dd class="g-resumen__nota-envio">[[#{carrito.envioSiguiente}]]</dd>
+                        <dt class="g-resumen__total">[[#{carrito.total}]]</dt>
+                        <dd class="g-resumen__total">[[${@formato.colones(resumen.total)}]]</dd>
+                        <dt class="g-resumen__iva">[[#{carrito.incluyeIva(${resumen.porcentajeIva})}]]</dt>
+                        <dd class="g-resumen__iva">[[${@formato.colones(resumen.iva)}]]</dd>
+                    </dl>
+                    <div class="g-progreso">
+                        <span th:if="${resumen.envioGratis}">[[#{carrito.envioGratis}]]</span>
+                        <span th:unless="${resumen.envioGratis}">[[#{carrito.faltaEnvio(${@formato.colones(resumen.faltaEnvioGratis)})}]]</span>
+                        <div class="g-progreso__barra" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                             th:aria-valuenow="${resumen.avanceEnvioGratis}">
+                            <span th:style="'width: ' + ${resumen.avanceEnvioGratis} + '%'"></span>
+                        </div>
+                    </div>
+                    <button type="button" class="g-btn g-btn--primario g-btn--bloque" disabled="disabled"
+                            th:title="#{carrito.pagoProximo}">[[#{carrito.continuar}]]</button>
+                    <p class="g-resumen__nota">[[#{carrito.pagoProximo}]]</p>
+                </aside>
+            </div>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>
