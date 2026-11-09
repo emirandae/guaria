@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{login.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-cuenta">
+            <div class="g-contenedor">
+                <div class="g-cuenta__titulo">
+                    <h1>[[#{login.h1}]]</h1>
+                    <p>[[#{login.subtitulo}]]</p>
+                </div>
+
+                <div class="g-cuenta__titulo" th:if="${motivo != null}">
+                    <div class="g-alerta g-alerta--info" role="status" th:switch="${motivo}">
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        <p th:case="'favoritos'">[[#{login.motivo.favoritos}]]</p>
+                        <p th:case="'carrito'">[[#{login.motivo.carrito}]]</p>
+                        <p th:case="*">[[#{login.motivo.general}]]</p>
+                    </div>
+                </div>
+
+                <div class="g-cuenta__rejilla">
+                    <!-- Ingresar (HU-07) -->
+                    <section class="g-panel" id="ingresar" aria-labelledby="tituloIngresar">
+                        <h2 id="tituloIngresar">[[#{login.ingresar}]]</h2>
+                        <p class="g-panel__intro">[[#{login.ingresarTexto}]]</p>
+
+                        <div th:if="${errorLogin != null}" class="g-alerta g-alerta--error" role="alert" th:switch="${errorLogin}">
+                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                            <div th:case="'bloqueado'">
+                                <strong>[[#{login.error.bloqueado.titulo}]]</strong>
+                                <p>[[#{login.error.bloqueado}]] <a th:href="@{/registro/recordar}">[[#{login.olvido}]]</a></p>
+                            </div>
+                            <div th:case="'inactivo'">
+                                <strong>[[#{login.error.inactivo.titulo}]]</strong>
+                                <p>[[#{login.error.inactivo}]]</p>
+                                <form th:action="@{/registro/reenviar}" method="post" style="margin-top: 8px">
+                                    <input type="hidden" name="correo" th:value="${correoLogin}"/>
+                                    <button type="submit" class="g-btn g-btn--claro g-btn--sm">[[#{login.reenviar}]]</button>
+                                </form>
+                            </div>
+                            <p th:case="*">[[#{login.error.credenciales}]]</p>
+                        </div>
+
+                        <form th:action="@{/login}" method="post">
+                            <input th:if="${destino != null}" type="hidden" name="destino" th:value="${destino}"/>
+                            <div class="g-campo">
+                                <label for="correoIngreso">[[#{login.correo}]]</label>
+                                <input id="correoIngreso" name="correo" type="email" class="g-input" required="required"
+                                       autocomplete="username" th:placeholder="#{login.correo.placeholder}"
+                                       th:value="${correoLogin}"/>
+                            </div>
+                            <div class="g-campo">
+                                <label for="passwordIngreso">[[#{login.password}]]</label>
+                                <input id="passwordIngreso" name="password" type="password" class="g-input" required="required"
+                                       autocomplete="current-password"/>
+                            </div>
+                            <p><a th:href="@{/registro/recordar}" class="g-enlace">[[#{login.olvido}]]</a></p>
+                            <button type="submit" class="g-btn g-btn--primario g-btn--bloque">[[#{login.boton}]]</button>
+                            <p class="g-nota-seguridad">
+                                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                                <span>[[#{login.seguridad}]]</span>
+                            </p>
+                        </form>
+                    </section>
+
+                    <!-- Crear cuenta (HU-06) -->
+                    <section class="g-panel" id="crear" aria-labelledby="tituloCrear">
+                        <h2 id="tituloCrear">[[#{registro.titulo}]]</h2>
+                        <p class="g-panel__intro">[[#{registro.texto}]]</p>
+                        <form th:action="@{/registro/guardar}" th:object="${registroForm}" method="post" novalidate="novalidate"
+                              class="js-registro">
+                            <div class="g-campo">
+                                <label for="nombre">[[#{registro.nombre}]]</label>
+                                <input id="nombre" type="text" th:field="*{nombre}" class="g-input" maxlength="80"
+                                       autocomplete="name" th:classappend="${#fields.hasErrors('nombre')} ? 'g-invalido'"
+                                       th:aria-invalid="${#fields.hasErrors('nombre')}"/>
+                                <p th:if="${#fields.hasErrors('nombre')}" class="g-error-campo">
+                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span th:errors="*{nombre}"></span></p>
+                            </div>
+                            <div class="g-campo">
+                                <label for="correo">[[#{registro.correo}]]</label>
+                                <input id="correo" type="email" th:field="*{correo}" class="g-input" maxlength="75"
+                                       autocomplete="email" th:placeholder="#{registro.correo.placeholder}"
+                                       th:classappend="${#fields.hasErrors('correo')} ? 'g-invalido'"
+                                       th:aria-invalid="${#fields.hasErrors('correo')}"/>
+                                <p th:if="${#fields.hasErrors('correo')}" class="g-error-campo">
+                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                    <span><span th:errors="*{correo}"></span>
+                                        <a th:if="${correoRegistrado}" th:href="@{/login(correo=*{correo})} + '#ingresar'">[[#{registro.irIngresar}]]</a></span>
+                                </p>
+                            </div>
+                            <div class="g-campo">
+                                <label for="telefono">[[#{registro.telefono}]]</label>
+                                <input id="telefono" type="tel" th:field="*{telefono}" class="g-input" maxlength="8"
+                                       inputmode="numeric" autocomplete="tel-national" th:placeholder="#{registro.telefono.placeholder}"
+                                       th:classappend="${#fields.hasErrors('telefono')} ? 'g-invalido'"
+                                       th:aria-invalid="${#fields.hasErrors('telefono')}"/>
+                                <p th:if="${#fields.hasErrors('telefono')}" class="g-error-campo">
+                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span th:errors="*{telefono}"></span></p>
+                            </div>
+                            <div class="g-campo">
+                                <label for="password">[[#{registro.password}]]</label>
+                                <input id="password" type="password" th:field="*{password}" class="g-input js-password" maxlength="64"
+                                       autocomplete="new-password" aria-describedby="reglasPassword"
+                                       th:classappend="${#fields.hasErrors('password')} ? 'g-invalido'"
+                                       th:aria-invalid="${#fields.hasErrors('password')}"/>
+                                <!-- Reglas de la contraseña: se marcan mientras se escribe -->
+                                <ul class="g-reglas js-reglas" id="reglasPassword">
+                                    <li data-regla="largo"><i class="fa-regular fa-circle" aria-hidden="true"></i>[[#{registro.regla.largo}]]</li>
+                                    <li data-regla="mayuscula"><i class="fa-regular fa-circle" aria-hidden="true"></i>[[#{registro.regla.mayuscula}]]</li>
+                                    <li data-regla="numero"><i class="fa-regular fa-circle" aria-hidden="true"></i>[[#{registro.regla.numero}]]</li>
+                                </ul>
+                                <p th:each="e : ${#fields.errors('password')}" class="g-error-campo">
+                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>[[${e}]]</span></p>
+                            </div>
+                            <div class="g-campo">
+                                <label class="g-check">
+                                    <input type="checkbox" th:field="*{aceptaTerminos}"/>
+                                    <span>[[#{registro.terminos}]]</span>
+                                </label>
+                                <p th:if="${#fields.hasErrors('aceptaTerminos')}" class="g-error-campo">
+                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span th:errors="*{aceptaTerminos}"></span></p>
+                            </div>
+                            <button type="submit" class="g-btn g-btn--primario g-btn--bloque">[[#{registro.boton}]]</button>
+                        </form>
+                    </section>
+                </div>
+            </div>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

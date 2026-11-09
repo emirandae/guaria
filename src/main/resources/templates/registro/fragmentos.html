@@ -1,0 +1,9 @@
+<!-- Aviso del modo demostración: el correo no está configurado y el enlace se muestra aquí -->
+<div th:fragment="enlaceDemo" th:if="${enlaceDemo}" class="g-alerta g-alerta--demo" role="note">
+    <i class="fa-solid fa-flask" aria-hidden="true"></i>
+    <div>
+        <strong>[[#{registro.demo.titulo}]]</strong>
+        <p>[[#{registro.demo.texto}]]</p>
+        <p style="margin-top: 6px"><a th:href="${enlaceDemo}">[[${enlaceDemo}]]</a></p>
+    </div>
+</div>

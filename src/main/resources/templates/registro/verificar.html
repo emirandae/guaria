@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{verificar.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-cuenta">
+            <div class="g-contenedor g-cuenta__unica">
+                <section class="g-panel">
+                    <p class="g-vacio__icono" style="margin: 0 0 12px"><i class="fa-regular fa-envelope" aria-hidden="true"></i></p>
+                    <h1 style="font-size: 30px; margin: 0 0 8px">[[#{verificar.titulo}]]</h1>
+                    <p class="g-panel__intro">[[#{verificar.texto(${correoRegistro})}]]</p>
+                    <div th:replace="~{registro/fragmentos :: enlaceDemo}"></div>
+                    <p class="g-texto-2" style="font-size: 14px">[[#{verificar.noLlego}]]</p>
+                    <form th:action="@{/registro/reenviar}" method="post" style="display: flex; gap: 12px; flex-wrap: wrap">
+                        <input type="hidden" name="correo" th:value="${correoRegistro}"/>
+                        <button type="submit" class="g-btn g-btn--secundario">[[#{login.reenviar}]]</button>
+                        <a th:href="@{/login}" class="g-btn g-btn--claro">[[#{verificar.irIngresar}]]</a>
+                    </form>
+                </section>
+            </div>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

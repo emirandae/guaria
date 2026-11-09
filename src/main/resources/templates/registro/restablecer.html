@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{restablecer.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-cuenta">
+            <div class="g-contenedor g-cuenta__unica">
+                <section class="g-panel">
+                    <h1 style="font-size: 30px; margin: 0 0 8px">[[#{restablecer.titulo}]]</h1>
+                    <p class="g-panel__intro">[[#{restablecer.texto}]]</p>
+                    <form th:action="@{/registro/restablecer}" th:object="${restablecerForm}" method="post" novalidate="novalidate">
+                        <input type="hidden" th:field="*{token}"/>
+                        <div class="g-campo">
+                            <label for="password">[[#{restablecer.nueva}]]</label>
+                            <input id="password" type="password" th:field="*{password}" class="g-input js-password" maxlength="64"
+                                   autocomplete="new-password" aria-describedby="reglasPassword"
+                                   th:classappend="${#fields.hasErrors('password')} ? 'g-invalido'"/>
+                            <ul class="g-reglas js-reglas" id="reglasPassword">
+                                <li data-regla="largo"><i class="fa-regular fa-circle" aria-hidden="true"></i>[[#{registro.regla.largo}]]</li>
+                                <li data-regla="mayuscula"><i class="fa-regular fa-circle" aria-hidden="true"></i>[[#{registro.regla.mayuscula}]]</li>
+                                <li data-regla="numero"><i class="fa-regular fa-circle" aria-hidden="true"></i>[[#{registro.regla.numero}]]</li>
+                            </ul>
+                            <p th:each="e : ${#fields.errors('password')}" class="g-error-campo">
+                                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>[[${e}]]</span></p>
+                        </div>
+                        <div class="g-campo">
+                            <label for="confirmacion">[[#{restablecer.confirmar}]]</label>
+                            <input id="confirmacion" type="password" th:field="*{confirmacion}" class="g-input" maxlength="64"
+                                   autocomplete="new-password"
+                                   th:classappend="${#fields.hasErrors('confirmacion')} ? 'g-invalido'"/>
+                            <p th:if="${#fields.hasErrors('confirmacion')}" class="g-error-campo">
+                                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span th:errors="*{confirmacion}"></span></p>
+                        </div>
+                        <button type="submit" class="g-btn g-btn--primario g-btn--bloque">[[#{restablecer.boton}]]</button>
+                    </form>
+                </section>
+            </div>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

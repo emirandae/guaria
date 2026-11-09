@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{recordar.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-cuenta">
+            <div class="g-contenedor g-cuenta__unica">
+                <section class="g-panel">
+                    <h1 style="font-size: 30px; margin: 0 0 8px">[[#{recordar.titulo}]]</h1>
+                    <p class="g-panel__intro">[[#{recordar.texto}]]</p>
+
+                    <div th:if="${recordatorioEnviado}" class="g-alerta g-alerta--exito" role="status">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        <p>[[#{recordar.enviado(${correoRecordatorio})}]]</p>
+                    </div>
+                    <div th:replace="~{registro/fragmentos :: enlaceDemo}"></div>
+
+                    <!-- Recuperación (HU-07): el enlace vence en 30 minutos -->
+                    <form th:action="@{/registro/recordar}" method="post">
+                        <div class="g-campo">
+                            <label for="correoRecordar">[[#{login.correo}]]</label>
+                            <input id="correoRecordar" name="correo" type="email" class="g-input" required="required"
+                                   autocomplete="email" th:placeholder="#{login.correo.placeholder}"
+                                   th:value="${correoRecordatorio}"/>
+                        </div>
+                        <button type="submit" class="g-btn g-btn--primario g-btn--bloque">[[#{recordar.boton}]]</button>
+                    </form>
+                    <p style="margin: 20px 0 0"><a th:href="@{/login}" class="g-enlace">&larr; [[#{recordar.volver}]]</a></p>
+                </section>
+            </div>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>
