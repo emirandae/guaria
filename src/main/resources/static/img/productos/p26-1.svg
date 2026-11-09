@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-label="Foto · Rueda de carreta">
+  <rect width="800" height="800" fill="#E7DFD3"/>
+  <g transform="translate(232.0 200.0) scale(1.680)" fill="#CFC8BD" stroke="#CFC8BD" stroke-linecap="round"><circle cx="100" cy="100" r="80" fill="none" stroke-width="14"/><circle cx="100" cy="100" r="16"/><g stroke-width="10"><line x1="100" y1="100" x2="100" y2="24" transform="rotate(0 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(45 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(90 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(135 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(180 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(225 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(270 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(315 100 100)"/></g></g>
+  <rect x="32.0" y="708.5" width="485.5" height="59.5" rx="29.8" fill="#FFFFFF" fill-opacity="0.78"/>
+  <text x="55.8" y="750.5" font-family="Figtree, Segoe UI, Arial, sans-serif" font-size="34" fill="#4A434B">Foto · Rueda de carreta</text>
+</svg>

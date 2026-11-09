@@ -1,0 +1,225 @@
+<!-- Fragmento #1 que irá en el head de todas las páginas, así se incluye todo lo necesario de configuración -->
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${titulo} + ' · Guaria Mercado Artesanal'">Guaria Mercado Artesanal</title>
+    <meta name="description" th:content="#{plantilla.descripcion}"/>
+    <meta th:if="${_csrf != null}" name="_csrf" th:content="${_csrf.token}"/>
+    <meta th:if="${_csrf != null}" name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <link rel="icon" type="image/svg+xml" th:href="@{/fav/favicon.svg}"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin"/>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" rel="stylesheet"/>
+    <link th:href="@{/webjars/font-awesome/css/all.css}" rel="stylesheet"/>
+    <link th:href="@{/css/guaria.css}" rel="stylesheet"/>
+    <script th:src="@{/webjars/jquery/jquery.min.js}"></script>
+    <script th:src="@{/webjars/popper.js/umd/popper.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/js/bootstrap.min.js}"></script>
+    <script th:src="@{/js/rutinas.js}" defer="defer"></script>
+</head>
+
+<!-- Fragmento #2: la flor de guaria del logo (tamaño, color de los pétalos y color alterno) -->
+<svg th:fragment="flor(tam, c1, c2)" th:width="${tam}" th:height="${tam}" viewBox="0 0 36 36" aria-hidden="true">
+    <g th:attr="fill=${c1}">
+        <ellipse cx="18" cy="9" rx="5" ry="8"/>
+        <ellipse cx="18" cy="9" rx="5" ry="8" transform="rotate(72 18 18)" th:attr="fill=${c2}"/>
+        <ellipse cx="18" cy="9" rx="5" ry="8" transform="rotate(144 18 18)"/>
+        <ellipse cx="18" cy="9" rx="5" ry="8" transform="rotate(216 18 18)" th:attr="fill=${c2}"/>
+        <ellipse cx="18" cy="9" rx="5" ry="8" transform="rotate(288 18 18)"/>
+    </g>
+    <circle cx="18" cy="18" r="4" fill="#E8B04A"/>
+</svg>
+
+<!-- Fragmento #3: encabezado con anuncio, logo, buscador con sugerencias, cuenta, favoritos, carrito y categorías -->
+<header th:fragment="header" class="g-encabezado">
+    <div class="g-anuncio">[[#{plantilla.anuncio}]]</div>
+    <div class="g-contenedor g-encabezado__fila">
+        <a th:href="@{/}" class="g-logo" th:aria-label="#{plantilla.irInicio}">
+            <svg th:replace="~{general/fragmentos :: flor(38, '#6B2A6B', '#8A3F8A')}"></svg>
+            <span class="g-logo__texto">
+                <span class="g-logo__nombre">Guaria</span>
+                <span class="g-logo__lema">[[#{plantilla.lema}]]</span>
+            </span>
+        </a>
+
+        <!-- Buscador (HU-02): Enter o la lupa buscan; al escribir aparecen hasta 5 sugerencias -->
+        <form class="g-buscador js-buscador" role="search" th:action="@{/catalogo}" method="get"
+              th:attr="data-url=@{/catalogo/sugerencias},data-catalogo=@{/catalogo}"
+              th:data-titulo="#{buscador.sugerencias}" th:data-todos="#{buscador.verTodos}"
+              th:data-vacio="#{buscador.sinResultados}" th:data-prueba="#{buscador.pruebaCategoria}">
+            <label for="buscador" class="g-sr">[[#{buscador.etiqueta}]]</label>
+            <div class="g-buscador__caja">
+                <input id="buscador" name="q" type="search" autocomplete="off"
+                       th:value="${busqueda}"
+                       th:placeholder="#{buscador.placeholder}"
+                       role="combobox" aria-autocomplete="list" aria-controls="sugerencias" aria-expanded="false"/>
+                <button type="submit" class="g-buscador__boton" th:aria-label="#{buscador.buscar}">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                </button>
+            </div>
+            <p class="g-buscador__aviso" hidden>[[#{buscador.minimo}]]</p>
+            <div class="g-sugerencias" id="sugerencias" role="listbox" hidden></div>
+        </form>
+
+        <nav class="g-cuenta-nav" th:aria-label="#{plantilla.tuCuenta}">
+            <a th:unless="${sesionIniciada}" th:href="@{/login}" class="g-usuario-btn">
+                <i class="fa-regular fa-user" aria-hidden="true"></i><span>[[#{plantilla.ingresar}]]</span>
+            </a>
+            <div th:if="${sesionIniciada}" class="dropdown">
+                <button class="g-usuario-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fa-regular fa-user" aria-hidden="true"></i>
+                    <span>[[#{plantilla.hola(${usuarioActual.primerNombre})}]]</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end g-menu-usuario">
+                    <li th:if="${esVendedor}">
+                        <a class="dropdown-item" th:href="@{/admin/producto/listado}">
+                            <i class="fa-solid fa-gauge" aria-hidden="true"></i>[[#{plantilla.panel}]]</a>
+                    </li>
+                    <li th:if="${esCliente}">
+                        <a class="dropdown-item" th:href="@{/favorito/listado}">
+                            <i class="fa-regular fa-heart" aria-hidden="true"></i>[[#{plantilla.misFavoritos}]]</a>
+                    </li>
+                    <li th:if="${esCliente}">
+                        <a class="dropdown-item" th:href="@{/carrito/listado}">
+                            <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>[[#{plantilla.miCarrito}]]</a>
+                    </li>
+                    <li><hr class="dropdown-divider"/></li>
+                    <li>
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="dropdown-item">
+                                <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>[[#{plantilla.salir}]]</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+            <a th:href="${sesionIniciada} ? @{/favorito/listado} : @{/login(destino='/favorito/listado',motivo='favoritos')}"
+               class="g-icono-btn" th:aria-label="#{plantilla.misFavoritos}">
+                <i class="fa-regular fa-heart" aria-hidden="true"></i>
+            </a>
+            <a th:href="${sesionIniciada} ? @{/carrito/listado} : @{/login(destino='/carrito/listado',motivo='carrito')}"
+               class="g-icono-btn"
+               th:aria-label="${cantidadCarrito != null and cantidadCarrito > 0} ? #{plantilla.carritoCon(${cantidadCarrito})} : #{plantilla.carritoVacio}">
+                <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                <span class="g-contador" th:if="${cantidadCarrito != null and cantidadCarrito > 0}" aria-hidden="true">[[${cantidadCarrito}]]</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Categorías (HU-01) -->
+    <nav class="g-nav-cat" th:aria-label="#{plantilla.categorias}">
+        <div class="g-contenedor g-nav-cat__lista">
+            <a th:each="c : ${categoriasMenu}" th:href="@{/catalogo(categoria=${c.slug})}"
+               th:classappend="${categoriaActiva == c.slug} ? 'activa'"
+               th:aria-current="${categoriaActiva == c.slug} ? 'page'">[[${c.nombre}]]</a>
+            <a th:href="@{/artesano/listado}" th:classappend="${categoriaActiva == 'artesanos'} ? 'activa'"
+               th:aria-current="${categoriaActiva == 'artesanos'} ? 'page'">[[#{plantilla.artesanos}]]</a>
+        </div>
+    </nav>
+</header>
+
+<!-- Fragmento #4: pie de página -->
+<footer th:fragment="footer" class="g-pie">
+    <div class="g-contenedor g-pie__columnas">
+        <div>
+            <a th:href="@{/}" class="g-pie__marca">
+                <svg th:replace="~{general/fragmentos :: flor(32, '#C98BC9', '#E0B5E0')}"></svg>
+                Guaria
+            </a>
+            <p>[[#{pie.descripcion}]]</p>
+            <p class="g-pie__dato">[[#{pie.retiro}]]<br/>[[#{pie.horario}]]</p>
+        </div>
+        <div>
+            <h2>[[#{pie.tienda}]]</h2>
+            <ul>
+                <li th:each="c : ${categoriasMenu}"><a th:href="@{/catalogo(categoria=${c.slug})}">[[${c.nombre}]]</a></li>
+                <li><a th:href="@{/artesano/listado}">[[#{plantilla.artesanos}]]</a></li>
+            </ul>
+        </div>
+        <div>
+            <h2>[[#{pie.ayuda}]]</h2>
+            <ul>
+                <li>[[#{pie.envios}]]</li>
+                <li>[[#{pie.pagos}]]</li>
+                <li>[[#{pie.factura}]]</li>
+                <li>[[#{pie.cambios}]]</li>
+            </ul>
+        </div>
+        <div>
+            <h2>[[#{pie.miCuenta}]]</h2>
+            <ul>
+                <li th:unless="${sesionIniciada}"><a th:href="@{/login}">[[#{pie.ingresar}]]</a></li>
+                <li><a th:href="@{/favorito/listado}">[[#{plantilla.misFavoritos}]]</a></li>
+                <li><a th:href="@{/carrito/listado}">[[#{plantilla.miCarrito}]]</a></li>
+                <li th:if="${esVendedor}"><a th:href="@{/admin/producto/listado}">[[#{plantilla.panel}]]</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="g-pie__base">
+        <div class="g-contenedor">
+            <span>[[#{plantilla.derechos}]]</span>
+            <span>[[#{pie.precios}]]</span>
+        </div>
+    </div>
+</footer>
+
+<!-- Fragmento #5: avisos emergentes (toasts) con los mensajes todoOk, aviso y error -->
+<section th:fragment="mostrarToast" class="g-toasts" aria-live="polite">
+    <div th:if="${todoOk}" class="g-toast g-toast--exito" role="status">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        <p>[[${todoOk}]]</p>
+        <button type="button" class="g-toast__cerrar" th:aria-label="#{accion.cerrar}">&times;</button>
+    </div>
+    <div th:if="${aviso}" class="g-toast g-toast--aviso" role="status">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <p>[[${aviso}]]</p>
+        <button type="button" class="g-toast__cerrar" th:aria-label="#{accion.cerrar}">&times;</button>
+    </div>
+    <div th:if="${error}" class="g-toast g-toast--error" role="alert">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <p>[[${error}]]</p>
+        <button type="button" class="g-toast__cerrar" th:aria-label="#{accion.cerrar}">&times;</button>
+    </div>
+</section>
+
+<!-- Fragmento #6: tarjeta de producto (HU-01): foto, nombre, precio en colones, artesano y provincia -->
+<article th:fragment="tarjeta(p)" class="g-tarjeta">
+    <a th:href="@{/producto/{id}(id=${p.idProducto})}" class="g-tarjeta__enlace">
+        <div class="g-foto">
+            <img th:src="@{${p.portada}}" th:alt="${p.nombre}" loading="lazy"/>
+            <span th:if="${p.stockBajo}" class="g-badge g-badge--pocas">[[#{producto.quedan(${p.existencias})}]]</span>
+            <span th:if="${p.agotado}" class="g-badge g-badge--agotado">[[#{producto.agotado}]]</span>
+        </div>
+        <div>
+            <span class="g-tarjeta__origen">[[${p.artesano.nombreTaller}]] · [[${p.artesano.provincia}]]</span>
+            <h3 class="g-tarjeta__nombre">[[${p.nombre}]]</h3>
+        </div>
+    </a>
+    <div class="g-tarjeta__pie">
+        <span class="g-tarjeta__precio">[[${@formato.colones(p.precio)}]]</span>
+        <span class="g-nota" th:if="${p.numResenas != null and p.numResenas > 0}"
+              th:aria-label="#{producto.calificacion(${p.notaTexto})}">
+            <i class="fa-solid fa-star" aria-hidden="true"></i>[[${p.notaTexto}]]
+        </span>
+    </div>
+    <!-- Favoritos (HU-13): con sesión se guarda; sin sesión pide ingresar -->
+    <form th:if="${sesionIniciada}" class="g-fav js-fav" th:action="@{/favorito/alternar}" method="post">
+        <input type="hidden" name="idProducto" th:value="${p.idProducto}"/>
+        <input type="hidden" name="destino" th:value="${urlActual}"/>
+        <button type="submit" class="g-fav__btn" th:with="fav=${favoritosIds.contains(p.idProducto)}"
+                th:aria-pressed="${fav}"
+                th:aria-label="${fav} ? #{favorito.quitar} : #{favorito.guardar}"
+                th:data-guardar="#{favorito.guardar}" th:data-quitar="#{favorito.quitar}">
+            <i th:class="${fav} ? 'fa-solid fa-heart' : 'fa-regular fa-heart'" aria-hidden="true"></i>
+        </button>
+    </form>
+    <a th:unless="${sesionIniciada}" class="g-fav g-fav__btn"
+       th:href="@{/login(destino=${urlActual},motivo='favoritos')}" th:aria-label="#{favorito.guardar}">
+        <i class="fa-regular fa-heart" aria-hidden="true"></i>
+    </a>
+</article>
+
+<!-- Fragmento #7: estrellas de calificación -->
+<span th:fragment="estrellas(llenas)" class="g-estrellas__iconos" aria-hidden="true"><i
+        th:each="i : ${#numbers.sequence(1, 5)}"
+        th:class="${i <= llenas} ? 'fa-solid fa-star' : 'fa-regular fa-star'"></i></span>

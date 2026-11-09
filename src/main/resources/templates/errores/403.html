@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{e403.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-contenedor g-error-pagina">
+            <div class="g-error-pagina__codigo">403</div>
+            <h1>[[#{e403.titulo}]]</h1>
+            <p>[[#{e403.texto}]]</p>
+            <a th:href="@{/}" class="g-btn g-btn--primario">[[#{error.volver}]]</a>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

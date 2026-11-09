@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="Foto · Horno de gas">
+  <rect width="800" height="600" fill="#E7DFD3"/>
+  <g transform="translate(274.0 150.0) scale(1.260)" fill="#CFC8BD" stroke="#CFC8BD" stroke-linecap="round"><circle cx="100" cy="70" r="38"/><path d="M28 190 c6 -50 36 -76 72 -76 s66 26 72 76 z"/></g>
+  <rect x="24.0" y="530.5" width="313.0" height="45.5" rx="22.8" fill="#FFFFFF" fill-opacity="0.78"/>
+  <text x="42.2" y="562.6" font-family="Figtree, Segoe UI, Arial, sans-serif" font-size="26" fill="#4A434B">Foto · Horno de gas</text>
+</svg>

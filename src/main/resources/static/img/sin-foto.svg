@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-label="Foto · Sin foto">
+  <rect width="800" height="800" fill="#EEE8EE"/>
+  <g transform="translate(232.0 200.0) scale(1.680)" fill="#D6D0D6" stroke="#D6D0D6" stroke-linecap="round"><path d="M0 160 L60 90 L100 130 L140 70 L200 150 L200 200 L0 200 z"/><circle cx="150" cy="40" r="18"/></g>
+  <rect x="32.0" y="708.5" width="333.2" height="59.5" rx="29.8" fill="#FFFFFF" fill-opacity="0.78"/>
+  <text x="55.8" y="750.5" font-family="Figtree, Segoe UI, Arial, sans-serif" font-size="34" fill="#4A434B">Foto · Sin foto</text>
+</svg>

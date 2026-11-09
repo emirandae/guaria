@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-label="Foto · Granos tostados">
+  <rect width="800" height="800" fill="#E9DDD2"/>
+  <g transform="translate(232.0 200.0) scale(1.680)" fill="#D1C6BD" stroke="#D1C6BD" stroke-linecap="round"><ellipse cx="100" cy="100" rx="58" ry="80" transform="rotate(-25 100 100)"/><path d="M78 30 C 128 70, 72 130, 122 170" fill="none" stroke="#E9DDD2" stroke-width="10" stroke-linecap="round" transform="rotate(-25 100 100)"/></g>
+  <rect x="32.0" y="708.5" width="466.5" height="59.5" rx="29.8" fill="#FFFFFF" fill-opacity="0.78"/>
+  <text x="55.8" y="750.5" font-family="Figtree, Segoe UI, Arial, sans-serif" font-size="34" fill="#4A434B">Foto · Granos tostados</text>
+</svg>

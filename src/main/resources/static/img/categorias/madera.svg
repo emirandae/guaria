@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="440" viewBox="0 0 600 440" role="img" aria-label="Foto · Tabla de cenízaro">
+  <rect width="600" height="440" fill="#E7DFD3"/>
+  <g transform="translate(207.6 110.0) scale(0.924)" fill="#CFC8BD" stroke="#CFC8BD" stroke-linecap="round"><circle cx="100" cy="100" r="80" fill="none" stroke-width="14"/><circle cx="100" cy="100" r="16"/><g stroke-width="10"><line x1="100" y1="100" x2="100" y2="24" transform="rotate(0 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(45 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(90 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(135 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(180 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(225 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(270 100 100)"/><line x1="100" y1="100" x2="100" y2="24" transform="rotate(315 100 100)"/></g></g>
+  <rect x="17.6" y="355.9" width="563.9" height="66.5" rx="33.2" fill="#FFFFFF" fill-opacity="0.78"/>
+  <text x="44.2" y="402.8" font-family="Figtree, Segoe UI, Arial, sans-serif" font-size="38" fill="#4A434B">Foto · Tabla de cenízaro</text>
+</svg>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{inicio.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main>
+            <!-- Portada -->
+            <section class="g-hero">
+                <div class="g-contenedor g-hero__rejilla">
+                    <div>
+                        <p class="g-eyebrow">[[#{inicio.eyebrow}]]</p>
+                        <h1>[[#{inicio.h1}]]</h1>
+                        <p class="g-hero__texto">[[#{inicio.texto}]]</p>
+                        <div class="g-hero__acciones">
+                            <a th:href="@{/catalogo}" class="g-btn g-btn--primario">[[#{inicio.explorar}]]</a>
+                            <a th:href="@{/artesano/listado}" class="g-btn g-btn--secundario">[[#{inicio.conocer}]]</a>
+                        </div>
+                        <p class="g-hero__dato">[[#{inicio.dato(${totalProductos}, ${totalTalleres}, ${totalProvincias})}]]</p>
+                    </div>
+                    <div class="g-hero__fotos">
+                        <img th:src="@{/img/inicio/hero-1.svg}" th:alt="#{inicio.foto1}"/>
+                        <img th:src="@{/img/inicio/hero-2.svg}" th:alt="#{inicio.foto2}"/>
+                        <img th:src="@{/img/inicio/hero-3.svg}" th:alt="#{inicio.foto3}"/>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Categorías (HU-01) -->
+            <section class="g-seccion">
+                <div class="g-contenedor">
+                    <div class="g-seccion__cabeza">
+                        <h2>[[#{inicio.categorias}]]</h2>
+                        <a th:href="@{/catalogo}" class="g-enlace">[[#{inicio.verCatalogo}]]</a>
+                    </div>
+                    <div class="g-categorias">
+                        <a th:each="c : ${categorias}" th:href="@{/catalogo(categoria=${c.slug})}" class="g-cat-tarjeta">
+                            <img th:src="@{${c.rutaImagen}}" alt="" loading="lazy"/>
+                            <div>
+                                <strong>[[${c.nombre}]]</strong>
+                                <span>[[#{inicio.productos(${conteoCategorias[c.idCategoria] ?: 0})}]]</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recién llegados -->
+            <section class="g-seccion" style="padding-top: 0">
+                <div class="g-contenedor">
+                    <div class="g-seccion__cabeza">
+                        <h2>[[#{inicio.recientes}]]</h2>
+                        <a th:href="@{/catalogo(orden='novedad')}" class="g-enlace">[[#{inicio.verNovedades}]]</a>
+                    </div>
+                    <div class="g-productos">
+                        <th:block th:each="p : ${recientes}">
+                            <article th:replace="~{general/fragmentos :: tarjeta(${p})}"></article>
+                        </th:block>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Talleres (HU-05) -->
+            <section class="g-seccion g-seccion--lila">
+                <div class="g-contenedor">
+                    <div class="g-seccion__cabeza">
+                        <div>
+                            <h2>[[#{inicio.talleres}]]</h2>
+                            <p>[[#{inicio.talleresTexto}]]</p>
+                        </div>
+                        <a th:href="@{/artesano/listado}" class="g-enlace">[[#{inicio.verTalleres}]]</a>
+                    </div>
+                    <div class="g-talleres">
+                        <article th:each="a : ${talleres}" class="g-taller-tarjeta">
+                            <img th:src="@{${a.rutaImagen != null ? a.rutaImagen : '/img/sin-foto.svg'}}" alt="" loading="lazy"/>
+                            <div class="g-taller-tarjeta__cuerpo">
+                                <p class="g-eyebrow">[[${a.origen}]]</p>
+                                <h3>[[${a.nombreTaller}]]</h3>
+                                <p>[[${a.tecnica}]]</p>
+                                <a th:href="@{/artesano/{id}(id=${a.idArtesano})}" class="g-enlace">[[#{inicio.verTaller}]] &rarr;</a>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Beneficios -->
+            <section class="g-seccion" style="padding: 40px 0">
+                <div class="g-contenedor g-beneficios">
+                    <div class="g-beneficio">
+                        <span class="g-beneficio__icono"><i class="fa-solid fa-truck" aria-hidden="true"></i></span>
+                        <div><strong>[[#{inicio.beneficio1}]]</strong><span>[[#{inicio.beneficio1Texto}]]</span></div>
+                    </div>
+                    <div class="g-beneficio">
+                        <span class="g-beneficio__icono"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></span>
+                        <div><strong>[[#{inicio.beneficio2}]]</strong><span>[[#{inicio.beneficio2Texto}]]</span></div>
+                    </div>
+                    <div class="g-beneficio">
+                        <span class="g-beneficio__icono"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+                        <div><strong>[[#{inicio.beneficio3}]]</strong><span>[[#{inicio.beneficio3Texto}]]</span></div>
+                    </div>
+                    <div class="g-beneficio">
+                        <span class="g-beneficio__icono"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></span>
+                        <div><strong>[[#{inicio.beneficio4}]]</strong><span>[[#{inicio.beneficio4Texto}]]</span></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+        <div th:if="${salida}" class="g-toasts" aria-live="polite">
+            <div class="g-toast g-toast--exito" role="status">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                <p>[[#{login.salida}]]</p>
+                <button type="button" class="g-toast__cerrar" th:aria-label="#{accion.cerrar}">&times;</button>
+            </div>
+        </div>
+    </body>
+</html>
