@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{favorito.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-contenedor" style="padding-bottom: 72px">
+            <nav class="g-migas" th:aria-label="#{plantilla.migas}">
+                <a th:href="@{/}">[[#{plantilla.inicio}]]</a> / <span>[[#{favorito.titulo}]]</span>
+            </nav>
+            <div class="g-catalogo__cabeza">
+                <h1>[[#{favorito.titulo}]]</h1>
+                <p>[[#{favorito.texto}]]</p>
+            </div>
+
+            <div th:if="${favoritos.empty}" class="g-vacio">
+                <span class="g-vacio__icono"><i class="fa-regular fa-heart" aria-hidden="true"></i></span>
+                <h2>[[#{favorito.vacio}]]</h2>
+                <p>[[#{favorito.vacioTexto}]]</p>
+                <a th:href="@{/catalogo}" class="g-btn g-btn--primario">[[#{inicio.explorar}]]</a>
+            </div>
+
+            <div th:unless="${favoritos.empty}" class="g-productos">
+                <div th:each="f : ${favoritos}">
+                    <article th:replace="~{general/fragmentos :: tarjeta(${f.producto})}"></article>
+                    <!-- Agotado: se avisa por correo cuando vuelva a tener stock (HU-13) -->
+                    <p th:if="${f.producto.agotado}" class="g-favoritos__aviso" style="margin: 8px 0 0">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i> [[#{favorito.avisaremos}]]</p>
+                    <p th:if="${!f.producto.activo}" class="g-favoritos__aviso" style="margin: 8px 0 0">[[#{favorito.noDisponible}]]</p>
+                </div>
+            </div>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>
