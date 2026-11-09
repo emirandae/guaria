@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(${artesanoForm.nuevo} ? #{admin.artesano.nuevo} : #{admin.artesano.editar})}"></head>
+    <body>
+        <div class="g-admin">
+            <nav th:replace="~{admin/fragmentos :: menu}"></nav>
+            <main class="g-admin__contenido">
+                <div class="g-admin__cabeza">
+                    <div>
+                        <p style="margin: 0 0 6px"><a th:href="@{/admin/artesano/listado}" class="g-enlace">&larr; [[#{admin.artesanos}]]</a></p>
+                        <h1 th:if="${artesanoForm.nuevo}">[[#{admin.artesano.nuevo}]]</h1>
+                        <h1 th:unless="${artesanoForm.nuevo}">[[#{admin.artesano.editarNombre(${artesanoForm.nombreTaller})}]]</h1>
+                    </div>
+                    <p class="g-texto-2" style="margin: 0; font-size: 14px">[[#{admin.obligatorios}]]</p>
+                </div>
+
+                <section class="g-tarjeta-admin">
+                    <div th:if="${camposFaltantes != null and !camposFaltantes.empty}" class="g-alerta g-alerta--error" role="alert">
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <div>
+                            <strong>[[#{admin.artesano.noGuardado}]]</strong>
+                            <p>[[#{admin.completa(${#strings.listJoin(camposFaltantes, ', ')})}]]</p>
+                        </div>
+                    </div>
+
+                    <!-- Perfil del artesano (HU-18) -->
+                    <form th:action="@{/admin/artesano/guardar}" th:object="${artesanoForm}" method="post"
+                          enctype="multipart/form-data" novalidate="novalidate">
+                        <input type="hidden" th:field="*{idArtesano}"/>
+                        <div class="g-artesano-form">
+                            <div class="g-foto-artesano">
+                                <img class="js-foto-vista"
+                                     th:src="@{${artesanoForm.rutaImagen != null ? artesanoForm.rutaImagen : '/img/sin-foto.svg'}}"
+                                     th:alt="#{admin.artesano.foto}"/>
+                                <label class="g-etiqueta" for="foto" style="margin: 0">[[${artesanoForm.rutaImagen != null} ? #{admin.artesano.cambiarFoto} : #{admin.artesano.subirFoto}]] *</label>
+                                <input id="foto" type="file" name="foto" accept="image/jpeg,image/png,image/webp"
+                                       class="form-control form-control-sm js-foto" th:data-maximo-kb="${tamanoMaximoKb}"
+                                       th:classappend="${#fields.hasErrors('foto')} ? 'is-invalid'"/>
+                                <p th:each="e : ${#fields.errors('foto')}" class="g-error-campo">[[${e}]]</p>
+                            </div>
+                            <div class="g-form-rejilla">
+                                <div class="g-campo doble">
+                                    <label for="nombreTaller">[[#{admin.artesano.taller}]] *</label>
+                                    <input id="nombreTaller" type="text" th:field="*{nombreTaller}" class="g-input" maxlength="80"
+                                           th:classappend="${#fields.hasErrors('nombreTaller')} ? 'g-invalido'"/>
+                                    <p th:if="${#fields.hasErrors('nombreTaller')}" class="g-error-campo" th:errors="*{nombreTaller}"></p>
+                                </div>
+                                <div class="g-campo doble">
+                                    <label for="responsable">[[#{admin.artesano.responsable}]]</label>
+                                    <input id="responsable" type="text" th:field="*{responsable}" class="g-input" maxlength="120"/>
+                                    <p th:if="${#fields.hasErrors('responsable')}" class="g-error-campo" th:errors="*{responsable}"></p>
+                                </div>
+                                <div class="g-campo">
+                                    <label for="provincia">[[#{admin.artesano.provincia}]] *</label>
+                                    <select id="provincia" th:field="*{provincia}" class="g-select"
+                                            th:classappend="${#fields.hasErrors('provincia')} ? 'g-invalido'">
+                                        <option value="">[[#{admin.artesano.eligeProvincia}]]</option>
+                                        <option th:each="pv : ${provincias}" th:value="${pv}">[[${pv}]]</option>
+                                    </select>
+                                    <p th:if="${#fields.hasErrors('provincia')}" class="g-error-campo" th:errors="*{provincia}"></p>
+                                </div>
+                                <div class="g-campo">
+                                    <label for="canton">[[#{admin.artesano.canton}]] *</label>
+                                    <input id="canton" type="text" th:field="*{canton}" class="g-input" maxlength="50"
+                                           th:classappend="${#fields.hasErrors('canton')} ? 'g-invalido'"/>
+                                    <p th:if="${#fields.hasErrors('canton')}" class="g-error-campo" th:errors="*{canton}"></p>
+                                </div>
+                                <div class="g-campo doble">
+                                    <label for="comunidad">[[#{admin.artesano.comunidad}]]</label>
+                                    <input id="comunidad" type="text" th:field="*{comunidad}" class="g-input" maxlength="80"
+                                           th:placeholder="#{admin.artesano.comunidad.placeholder}"/>
+                                </div>
+                                <div class="g-campo completo">
+                                    <label for="tecnica">[[#{artesano.tecnica}]] *</label>
+                                    <input id="tecnica" type="text" th:field="*{tecnica}" class="g-input" maxlength="120"
+                                           th:classappend="${#fields.hasErrors('tecnica')} ? 'g-invalido'"/>
+                                    <p th:if="${#fields.hasErrors('tecnica')}" class="g-error-campo" th:errors="*{tecnica}"></p>
+                                </div>
+                                <div class="g-campo completo">
+                                    <label for="historia">[[#{admin.artesano.historia}]] *</label>
+                                    <textarea id="historia" th:field="*{historia}" class="g-textarea js-contador" rows="5"
+                                              th:maxlength="${maximoHistoria}"
+                                              th:classappend="${#fields.hasErrors('historia')} ? 'g-invalido'"></textarea>
+                                    <p class="g-contador-texto js-contador-texto" th:data-plantilla="#{admin.caracteres('{n}', ${maximoHistoria})}"></p>
+                                    <p th:if="${#fields.hasErrors('historia')}" class="g-error-campo" th:errors="*{historia}"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Productos asociados: se asocian eligiendo el artesano en el formulario de productos (HU-18) -->
+                        <div th:unless="${artesanoForm.nuevo}" style="border-top: 1px solid var(--g-borde); padding-top: 18px; margin-top: 8px">
+                            <p class="g-etiqueta">[[#{admin.artesano.asociados(${productosAsociados.size()})}]]</p>
+                            <div class="g-chips" style="justify-content: flex-start">
+                                <a th:each="p : ${productosAsociados}" class="g-chip"
+                                   th:href="@{/admin/producto/modificar/{id}(id=${p.idProducto})}"
+                                   th:style="${!p.activo} ? 'opacity: .55'">[[${p.nombre}]]</a>
+                            </div>
+                            <p class="g-ayuda" th:utext="#{admin.artesano.asociar(@{/admin/producto/listado})}"></p>
+                        </div>
+
+                        <div class="g-form-pie">
+                            <a th:unless="${artesanoForm.nuevo}" th:href="@{/artesano/{id}(id=${artesanoForm.idArtesano})}"
+                               class="g-btn g-btn--claro" target="_blank" rel="noopener">[[#{admin.artesano.verPerfil}]]</a>
+                            <a th:href="@{/admin/artesano/listado}" class="g-btn g-btn--claro">[[#{accion.cancelar}]]</a>
+                            <button type="submit" class="g-btn g-btn--primario">[[#{accion.guardar}]]</button>
+                        </div>
+                    </form>
+                </section>
+            </main>
+        </div>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

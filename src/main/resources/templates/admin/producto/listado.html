@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{admin.productos})}"></head>
+    <body>
+        <div class="g-admin">
+            <nav th:replace="~{admin/fragmentos :: menu}"></nav>
+            <main class="g-admin__contenido">
+                <div class="g-admin__cabeza">
+                    <div>
+                        <h1>[[#{admin.productos}]]</h1>
+                        <p>[[#{admin.producto.resumen(${kpis.total})}]]</p>
+                    </div>
+                    <a th:href="@{/admin/producto/nuevo}" class="g-btn g-btn--primario">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> [[#{admin.producto.nuevo}]]</a>
+                </div>
+
+                <!-- Indicadores (HU-16): stock bajo = 3 unidades o menos -->
+                <div class="g-kpis">
+                    <a class="g-kpi" th:href="@{/admin/producto/listado(estado='activos')}">
+                        <span>[[#{admin.kpi.activos}]]</span><strong>[[${kpis.activos}]]</strong></a>
+                    <a class="g-kpi g-kpi--aviso" th:href="@{/admin/producto/listado(stockBajo=true)}">
+                        <span>[[#{admin.kpi.stockBajo}]]</span><strong>[[${kpis.stockBajo}]]</strong></a>
+                    <div class="g-kpi">
+                        <span>[[#{admin.kpi.agotados}]]</span><strong>[[${kpis.agotados}]]</strong></div>
+                    <a class="g-kpi" th:href="@{/admin/producto/listado(estado='inactivos')}">
+                        <span>[[#{admin.kpi.inactivos}]]</span><strong>[[${kpis.inactivos}]]</strong></a>
+                </div>
+
+                <section class="g-tarjeta-admin">
+                    <form class="g-filtros-admin js-filtros" th:action="@{/admin/producto/listado}" method="get" role="search">
+                        <label class="g-sr" for="texto">[[#{admin.producto.buscar}]]</label>
+                        <input id="texto" name="texto" type="search" class="g-input" th:value="${filtro.texto}"
+                               th:placeholder="#{admin.producto.buscar}"/>
+                        <label class="g-sr" for="idCategoria">[[#{producto.categoria}]]</label>
+                        <select id="idCategoria" name="idCategoria" class="g-select js-autoenviar">
+                            <option value="">[[#{admin.producto.todasCategorias}]]</option>
+                            <option th:each="c : ${categorias}" th:value="${c.idCategoria}"
+                                    th:selected="${filtro.idCategoria == c.idCategoria}">[[${c.nombre}]]</option>
+                        </select>
+                        <label class="g-sr" for="estado">[[#{admin.producto.estado}]]</label>
+                        <select id="estado" name="estado" class="g-select js-autoenviar">
+                            <option value="todos" th:selected="${filtro.estado == 'todos'}">[[#{admin.producto.todosEstados}]]</option>
+                            <option value="activos" th:selected="${filtro.estado == 'activos'}">[[#{admin.producto.activos}]]</option>
+                            <option value="inactivos" th:selected="${filtro.estado == 'inactivos'}">[[#{admin.producto.inactivos}]]</option>
+                        </select>
+                        <button type="submit" class="g-btn g-btn--claro">[[#{accion.filtrar}]]</button>
+                        <label class="g-check" style="grid-column: 1 / -1">
+                            <input type="checkbox" name="stockBajo" value="true" th:checked="${filtro.stockBajo}" class="js-autoenviar"/>
+                            <span>[[#{admin.producto.soloStockBajo}]]</span>
+                        </label>
+                    </form>
+
+                    <div th:if="${pagina.empty}" class="g-vacio" style="margin-top: 16px">
+                        <p>[[#{admin.producto.vacio}]]</p>
+                    </div>
+
+                    <div class="g-tabla-envoltura" th:unless="${pagina.empty}">
+                        <table class="g-tabla">
+                            <thead>
+                                <tr>
+                                    <th scope="col">[[#{admin.tabla.producto}]]</th>
+                                    <th scope="col">[[#{producto.categoria}]]</th>
+                                    <th scope="col">[[#{admin.tabla.artesano}]]</th>
+                                    <th scope="col">[[#{admin.tabla.precio}]]</th>
+                                    <th scope="col">[[#{admin.tabla.stock}]]</th>
+                                    <th scope="col">[[#{admin.producto.estado}]]</th>
+                                    <th scope="col"><span class="g-sr">[[#{accion.acciones}]]</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="p : ${pagina.content}" th:classappend="${!p.activo} ? 'inactivo'">
+                                    <td>
+                                        <div class="g-tabla__producto">
+                                            <img th:src="@{${p.portada}}" alt=""/>
+                                            <div>
+                                                <strong>[[${p.nombre}]]</strong>
+                                                <small>[[${p.codigo}]]</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>[[${p.categoria.nombre}]]</td>
+                                    <td>[[${p.artesano.nombreTaller}]]</td>
+                                    <td class="g-precio" style="font-weight: 400">[[${@formato.colones(p.precio)}]]</td>
+                                    <td style="white-space: nowrap">
+                                        <strong>[[${p.existencias}]]</strong>
+                                        <span th:if="${p.stockBajo}" class="g-insignia g-insignia--bajo">[[#{admin.stockBajo}]]</span>
+                                        <span th:if="${p.agotado}" class="g-insignia g-insignia--agotado">[[#{producto.agotado}]]</span>
+                                    </td>
+                                    <td>
+                                        <!-- Activar / desactivar (HU-16) -->
+                                        <form th:action="@{/admin/producto/estado}" method="post">
+                                            <input type="hidden" name="idProducto" th:value="${p.idProducto}"/>
+                                            <input type="hidden" name="destino" th:value="${urlActual}"/>
+                                            <button type="submit" class="g-switch" role="switch" th:aria-checked="${p.activo}"
+                                                    th:aria-label="#{admin.producto.cambiarEstado(${p.nombre})}">
+                                                <span class="g-switch__pista" aria-hidden="true"></span>
+                                                <span>[[${p.activo} ? #{admin.activo} : #{admin.inactivo}]]</span>
+                                            </button>
+                                        </form>
+                                        <span th:unless="${p.activo}" class="g-switch__nota">[[#{admin.producto.ocultoNota}]]</span>
+                                    </td>
+                                    <td>
+                                        <div class="g-acciones">
+                                            <a th:if="${p.activo}" th:href="@{/producto/{id}(id=${p.idProducto})}" class="g-btn g-btn--claro g-btn--sm"
+                                               target="_blank" rel="noopener" th:title="#{admin.verEnTienda}">
+                                                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                                <span class="g-sr">[[#{admin.verEnTienda}]]</span></a>
+                                            <a th:href="@{/admin/producto/modificar/{id}(id=${p.idProducto})}" class="g-btn g-btn--secundario g-btn--sm">[[#{accion.editar}]]</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{admin/fragmentos :: paginacion(${pagina}, ${filtro})}"></div>
+                </section>
+            </main>
+        </div>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

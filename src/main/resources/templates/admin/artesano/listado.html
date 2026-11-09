@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{admin.artesanos})}"></head>
+    <body>
+        <div class="g-admin">
+            <nav th:replace="~{admin/fragmentos :: menu}"></nav>
+            <main class="g-admin__contenido">
+                <div class="g-admin__cabeza">
+                    <div>
+                        <h1>[[#{admin.artesanos}]]</h1>
+                        <p>[[#{admin.artesano.resumen(${artesanos.size()})}]]</p>
+                    </div>
+                    <a th:href="@{/admin/artesano/nuevo}" class="g-btn g-btn--primario">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> [[#{admin.artesano.nuevo}]]</a>
+                </div>
+
+                <!-- No se puede eliminar con productos activos (HU-18) -->
+                <div th:if="${errorEliminar}" class="g-alerta g-alerta--error" role="alert">
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                    <div>
+                        <strong>[[${errorEliminar}]]</strong>
+                        <p th:utext="#{admin.artesano.reasignar(@{/admin/producto/listado})}"></p>
+                    </div>
+                </div>
+
+                <section class="g-tarjeta-admin">
+                    <div th:if="${artesanos.empty}" class="g-vacio"><p>[[#{admin.artesano.vacio}]]</p></div>
+                    <div class="g-tabla-envoltura" th:unless="${artesanos.empty}">
+                        <table class="g-tabla">
+                            <thead>
+                                <tr>
+                                    <th scope="col">[[#{admin.tabla.taller}]]</th>
+                                    <th scope="col">[[#{artesano.ubicacion}]]</th>
+                                    <th scope="col">[[#{artesano.tecnica}]]</th>
+                                    <th scope="col">[[#{admin.tabla.productosActivos}]]</th>
+                                    <th scope="col"><span class="g-sr">[[#{accion.acciones}]]</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="a : ${artesanos}">
+                                    <td>
+                                        <div class="g-tabla__producto">
+                                            <span class="g-avatar">[[${a.iniciales}]]</span>
+                                            <div>
+                                                <strong>[[${a.nombreTaller}]]</strong>
+                                                <small th:if="${a.responsable}">[[${a.responsable}]]</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>[[${a.ubicacion}]]</td>
+                                    <td>[[${a.tecnica}]]</td>
+                                    <td><strong>[[${conteo[a.idArtesano] ?: 0}]]</strong></td>
+                                    <td>
+                                        <div class="g-acciones">
+                                            <a th:href="@{/admin/artesano/modificar/{id}(id=${a.idArtesano})}" class="g-btn g-btn--secundario g-btn--sm">[[#{accion.editar}]]</a>
+                                            <button type="button" class="g-btn g-btn--peligro g-btn--sm"
+                                                    data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                                    th:data-bs-id="${a.idArtesano}" th:data-bs-descripcion="${a.nombreTaller}">[[#{accion.eliminar}]]</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Confirmación antes de eliminar -->
+        <div class="modal fade g-modal" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitulo" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form th:action="@{/admin/artesano/eliminar}" method="post">
+                        <input type="hidden" name="idArtesano" id="modalId"/>
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="confirmTitulo">[[#{accion.confirmar}]]</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" th:aria-label="#{accion.cerrar}"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>[[#{admin.artesano.confirmar}]] <strong id="modalDescripcion"></strong>?</p>
+                            <p class="g-texto-2" style="font-size: 14px; margin: 0">[[#{admin.artesano.confirmarNota}]]</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="g-btn g-btn--claro" data-bs-dismiss="modal">[[#{accion.cancelar}]]</button>
+                            <button type="submit" class="g-btn g-btn--primario" style="background: var(--g-error)">[[#{accion.eliminar}]]</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(${productoForm.nuevo} ? #{admin.producto.nuevo} : #{admin.producto.editar})}"></head>
+    <body>
+        <div class="g-admin">
+            <nav th:replace="~{admin/fragmentos :: menu}"></nav>
+            <main class="g-admin__contenido">
+                <div class="g-admin__cabeza">
+                    <div>
+                        <p style="margin: 0 0 6px"><a th:href="@{/admin/producto/listado}" class="g-enlace">&larr; [[#{admin.productos}]]</a></p>
+                        <h1 th:if="${productoForm.nuevo}">[[#{admin.producto.nuevo}]]</h1>
+                        <h1 th:unless="${productoForm.nuevo}">[[#{admin.producto.editarNombre(${producto != null ? producto.nombre : productoForm.nombre})}]]</h1>
+                        <p th:unless="${productoForm.nuevo or producto == null}">[[${producto.codigo}]]</p>
+                    </div>
+                    <p class="g-texto-2" style="margin: 0; font-size: 14px">[[#{admin.obligatorios}]]</p>
+                </div>
+
+                <section class="g-tarjeta-admin">
+                    <!-- Resumen de lo que falta (HU-16) -->
+                    <div th:if="${camposFaltantes != null and !camposFaltantes.empty}" class="g-alerta g-alerta--error" role="alert">
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <div>
+                            <strong>[[#{admin.producto.noGuardado}]]</strong>
+                            <p>[[#{admin.completa(${#strings.listJoin(camposFaltantes, ', ')})}]]</p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/admin/producto/guardar}" th:object="${productoForm}" method="post"
+                          enctype="multipart/form-data" novalidate="novalidate">
+                        <input type="hidden" th:field="*{idProducto}"/>
+                        <div class="g-form-rejilla">
+                            <div class="g-campo">
+                                <label for="nombre">[[#{admin.campo.nombre}]] *</label>
+                                <input id="nombre" type="text" th:field="*{nombre}" class="g-input" maxlength="80"
+                                       th:classappend="${#fields.hasErrors('nombre')} ? 'g-invalido'"/>
+                                <p th:if="${#fields.hasErrors('nombre')}" class="g-error-campo" th:errors="*{nombre}"></p>
+                            </div>
+                            <div class="g-campo">
+                                <label for="idCategoria">[[#{producto.categoria}]] *</label>
+                                <select id="idCategoria" th:field="*{idCategoria}" class="g-select"
+                                        th:classappend="${#fields.hasErrors('idCategoria')} ? 'g-invalido'">
+                                    <option value="">[[#{admin.producto.eligeCategoria}]]</option>
+                                    <option th:each="c : ${categorias}" th:value="${c.idCategoria}">[[${c.nombre}]]</option>
+                                </select>
+                                <p th:if="${#fields.hasErrors('idCategoria')}" class="g-error-campo" th:errors="*{idCategoria}"></p>
+                            </div>
+                            <!-- Artesano elegido de una lista (HU-18) -->
+                            <div class="g-campo">
+                                <label for="idArtesano">[[#{admin.tabla.artesano}]] *</label>
+                                <select id="idArtesano" th:field="*{idArtesano}" class="g-select"
+                                        th:classappend="${#fields.hasErrors('idArtesano')} ? 'g-invalido'">
+                                    <option value="">[[#{admin.producto.eligeArtesano}]]</option>
+                                    <option th:each="a : ${artesanos}" th:value="${a.idArtesano}">[[${a.nombreTaller}]]</option>
+                                </select>
+                                <p th:if="${#fields.hasErrors('idArtesano')}" class="g-error-campo" th:errors="*{idArtesano}"></p>
+                            </div>
+                            <div class="g-campo">
+                                <label for="precio">[[#{admin.campo.precio}]] *</label>
+                                <input id="precio" type="number" th:field="*{precio}" class="g-input" min="0" step="any"
+                                       inputmode="decimal" th:placeholder="#{admin.campo.precio.placeholder}"
+                                       th:classappend="${#fields.hasErrors('precio')} ? 'g-invalido'"/>
+                                <p th:if="${#fields.hasErrors('precio')}" class="g-error-campo" th:errors="*{precio}"></p>
+                            </div>
+                            <div class="g-campo">
+                                <label for="existencias">[[#{admin.campo.existencias}]]</label>
+                                <input id="existencias" type="number" th:field="*{existencias}" class="g-input" min="0" step="1"
+                                       th:classappend="${#fields.hasErrors('existencias')} ? 'g-invalido'"/>
+                                <p class="g-ayuda">[[#{admin.campo.existencias.ayuda}]]</p>
+                                <p th:if="${#fields.hasErrors('existencias')}" class="g-error-campo" th:errors="*{existencias}"></p>
+                            </div>
+                            <div class="g-campo">
+                                <label for="medidas">[[#{producto.medidas}]]</label>
+                                <input id="medidas" type="text" th:field="*{medidas}" class="g-input" maxlength="120"
+                                       th:placeholder="#{admin.campo.medidas.placeholder}"/>
+                                <p th:if="${#fields.hasErrors('medidas')}" class="g-error-campo" th:errors="*{medidas}"></p>
+                            </div>
+                            <div class="g-campo doble">
+                                <label for="materiales">[[#{producto.materiales}]]</label>
+                                <input id="materiales" type="text" th:field="*{materiales}" class="g-input" maxlength="255"/>
+                                <p th:if="${#fields.hasErrors('materiales')}" class="g-error-campo" th:errors="*{materiales}"></p>
+                            </div>
+                            <div class="g-campo completo">
+                                <label for="descripcion">[[#{admin.campo.descripcion}]]</label>
+                                <textarea id="descripcion" th:field="*{descripcion}" class="g-textarea js-contador" maxlength="2000"
+                                          th:placeholder="#{admin.campo.descripcion.placeholder}"></textarea>
+                                <p th:if="${#fields.hasErrors('descripcion')}" class="g-error-campo" th:errors="*{descripcion}"></p>
+                            </div>
+
+                            <!-- Fotos: al menos 1 y hasta 5 (HU-04, HU-16) -->
+                            <div class="g-campo completo">
+                                <span class="g-etiqueta">[[#{admin.campo.fotos}]] * <small>[[#{admin.campo.fotos.ayuda(${maximoFotos}, ${tamanoMaximoKb / 1024})}]]</small></span>
+                                <div class="g-fotos-actuales" th:if="${producto != null and !producto.imagenes.empty}">
+                                    <div class="g-foto-actual" th:each="img : ${producto.imagenes}">
+                                        <img th:src="@{${img.rutaImagen}}" alt=""/>
+                                        <label>
+                                            <input type="checkbox" name="quitarImagenes" th:value="${img.idImagen}"
+                                                   th:checked="${productoForm.quitarImagenes.contains(img.idImagen)}"/>
+                                            [[#{admin.quitar}]]
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="g-subida js-subida" th:classappend="${#fields.hasErrors('fotos')} ? 'g-invalido'">
+                                    <p>[[#{admin.campo.fotos.arrastra(${maximoFotos})}]]</p>
+                                    <input type="file" name="fotos" multiple="multiple" accept="image/jpeg,image/png,image/webp"
+                                           class="form-control js-previas" th:data-maximo-kb="${tamanoMaximoKb}"
+                                           th:aria-label="#{admin.campo.fotos}"/>
+                                    <div class="g-previas js-previas-lista"></div>
+                                </div>
+                                <p th:each="e : ${#fields.errors('fotos')}" class="g-error-campo">[[${e}]]</p>
+                            </div>
+
+                            <div class="g-campo completo">
+                                <label class="g-check">
+                                    <input type="checkbox" th:field="*{activo}"/>
+                                    <span>[[#{admin.campo.activo}]]</span>
+                                </label>
+                                <p class="g-ayuda">[[#{admin.campo.activo.ayuda}]]</p>
+                            </div>
+                        </div>
+                        <div class="g-form-pie">
+                            <a th:href="@{/admin/producto/listado}" class="g-btn g-btn--claro">[[#{accion.cancelar}]]</a>
+                            <button type="submit" class="g-btn g-btn--primario">[[#{admin.producto.guardar}]]</button>
+                        </div>
+                    </form>
+                </section>
+            </main>
+        </div>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

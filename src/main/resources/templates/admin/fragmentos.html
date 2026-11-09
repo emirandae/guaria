@@ -1,0 +1,58 @@
+<!-- Menú lateral del panel de administración. "seccion" marca la opción actual -->
+<nav th:fragment="menu" class="g-menu-admin" th:aria-label="#{admin.menu}">
+    <a th:href="@{/admin/producto/listado}" class="g-menu-admin__marca">
+        <svg th:replace="~{general/fragmentos :: flor(34, '#C98BC9', '#E0B5E0')}"></svg>
+        <span><strong>Guaria</strong><span>[[#{admin.administracion}]]</span></span>
+    </a>
+    <ul>
+        <li>
+            <a th:href="@{/admin/producto/listado}" th:classappend="${seccion == 'productos'} ? 'actual'"
+               th:aria-current="${seccion == 'productos'} ? 'page'">
+                <i class="fa-solid fa-box-open" aria-hidden="true"></i>[[#{admin.productos}]]</a>
+        </li>
+        <li>
+            <span class="g-menu-admin__deshabilitado" th:title="#{admin.proximoAvance}">
+                <i class="fa-solid fa-receipt" aria-hidden="true"></i>[[#{admin.pedidos}]]
+                <span class="g-menu-admin__proximo">[[#{admin.pronto}]]</span>
+            </span>
+        </li>
+        <li>
+            <a th:href="@{/admin/artesano/listado}" th:classappend="${seccion == 'artesanos'} ? 'actual'"
+               th:aria-current="${seccion == 'artesanos'} ? 'page'">
+                <i class="fa-solid fa-users" aria-hidden="true"></i>[[#{admin.artesanos}]]</a>
+        </li>
+        <li th:if="${esAdmin}">
+            <a th:href="@{/admin/usuario/listado}" th:classappend="${seccion == 'usuarios'} ? 'actual'"
+               th:aria-current="${seccion == 'usuarios'} ? 'page'">
+                <i class="fa-solid fa-user-shield" aria-hidden="true"></i>[[#{admin.usuarios}]]</a>
+        </li>
+    </ul>
+    <ul class="g-menu-admin__secundario">
+        <li>
+            <a th:href="@{/}"><i class="fa-solid fa-store" aria-hidden="true"></i>[[#{admin.verTienda}]]</a>
+        </li>
+        <li>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>[[#{plantilla.salir}]]</button>
+            </form>
+        </li>
+    </ul>
+    <div class="g-menu-admin__usuario" th:if="${usuarioActual != null}">
+        <span class="g-avatar g-avatar--claro">[[${usuarioActual.iniciales}]]</span>
+        <div>
+            <strong>[[${usuarioActual.nombre}]]</strong>
+            <span>[[${esAdmin} ? #{admin.rol.admin} : #{admin.rol.vendedor}]]</span>
+        </div>
+    </div>
+</nav>
+
+<!-- Paginación sencilla del panel: "Mostrando 1–10 de 44" + Anterior / Siguiente -->
+<div th:fragment="paginacion(pagina, filtro)" class="g-paginacion" th:if="${pagina.totalElements > 0}">
+    <span>[[#{catalogo.mostrando(${pagina.number * pagina.size + 1}, ${pagina.number * pagina.size + pagina.numberOfElements}, ${pagina.totalElements})}]]</span>
+    <div class="g-paginacion__botones" th:if="${pagina.totalPages > 1}">
+        <a th:if="${pagina.hasPrevious()}" th:href="@{${filtro.url(pagina.number)}}">[[#{catalogo.anterior}]]</a>
+        <span th:unless="${pagina.hasPrevious()}" class="inactivo">[[#{catalogo.anterior}]]</span>
+        <a th:if="${pagina.hasNext()}" th:href="@{${filtro.url(pagina.number + 2)}}">[[#{catalogo.siguiente}]]</a>
+        <span th:unless="${pagina.hasNext()}" class="inactivo">[[#{catalogo.siguiente}]]</span>
+    </div>
+</div>

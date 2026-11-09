@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{admin.usuarios})}"></head>
+    <body>
+        <div class="g-admin">
+            <nav th:replace="~{admin/fragmentos :: menu}"></nav>
+            <main class="g-admin__contenido">
+                <div class="g-admin__cabeza">
+                    <div>
+                        <h1>[[#{admin.usuarios}]]</h1>
+                        <p>[[#{admin.usuario.resumen}]]</p>
+                    </div>
+                </div>
+
+                <section class="g-tarjeta-admin">
+                    <div class="g-tabla-envoltura">
+                        <table class="g-tabla">
+                            <thead>
+                                <tr>
+                                    <th scope="col">[[#{admin.tabla.usuario}]]</th>
+                                    <th scope="col">[[#{admin.tabla.telefono}]]</th>
+                                    <th scope="col">[[#{admin.producto.estado}]]</th>
+                                    <th scope="col">[[#{admin.tabla.roles}]]</th>
+                                    <th scope="col"><span class="g-sr">[[#{accion.acciones}]]</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="u : ${usuarios}" th:classappend="${!u.activo} ? 'inactivo'">
+                                    <td>
+                                        <div class="g-tabla__producto">
+                                            <span class="g-avatar">[[${u.iniciales}]]</span>
+                                            <div>
+                                                <strong>[[${u.nombre}]]</strong>
+                                                <small>[[${u.correo}]]</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>[[${u.telefono}]]</td>
+                                    <td>
+                                        <span th:if="${u.bloqueado}" class="g-insignia g-insignia--bloqueado">[[#{admin.usuario.bloqueado}]]</span>
+                                        <span th:if="${!u.bloqueado and u.activo}" class="g-insignia g-insignia--ok">[[#{admin.activo}]]</span>
+                                        <span th:if="${!u.bloqueado and !u.activo}" class="g-insignia g-insignia--pendiente">[[#{admin.usuario.pendiente}]]</span>
+                                    </td>
+                                    <td>
+                                        <!-- Roles: ADMIN, VENDEDOR, USER -->
+                                        <form th:action="@{/admin/usuario/roles}" method="post" class="g-roles-form">
+                                            <input type="hidden" name="idUsuario" th:value="${u.idUsuario}"/>
+                                            <label th:each="r : ${roles}">
+                                                <input type="checkbox" name="roles" th:value="${r.rol}" th:checked="${u.tieneRol(r.rol)}"/>
+                                                [[${r.rol}]]
+                                            </label>
+                                            <button type="submit" class="g-btn g-btn--claro g-btn--sm">[[#{accion.guardar}]]</button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <div class="g-acciones">
+                                            <form th:if="${u.bloqueado}" th:action="@{/admin/usuario/desbloquear}" method="post">
+                                                <input type="hidden" name="idUsuario" th:value="${u.idUsuario}"/>
+                                                <button type="submit" class="g-btn g-btn--secundario g-btn--sm">[[#{admin.usuario.desbloquear}]]</button>
+                                            </form>
+                                            <form th:unless="${usuarioActual != null and usuarioActual.idUsuario == u.idUsuario}"
+                                                  th:action="@{/admin/usuario/estado}" method="post">
+                                                <input type="hidden" name="idUsuario" th:value="${u.idUsuario}"/>
+                                                <button type="submit" class="g-btn g-btn--sm"
+                                                        th:classappend="${u.activo} ? 'g-btn--peligro' : 'g-btn--secundario'">
+                                                    [[${u.activo} ? #{admin.usuario.desactivar} : #{admin.usuario.activar}]]</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>
