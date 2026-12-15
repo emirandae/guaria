@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{admin.pedidos})}"></head>
+    <body>
+        <div class="g-admin">
+            <nav th:replace="~{admin/fragmentos :: menu}"></nav>
+            <main class="g-admin__contenido">
+                <div class="g-admin__cabeza">
+                    <div>
+                        <h1>[[#{admin.pedidos}]]</h1>
+                        <p>[[#{admin.pedido.resumen(${enRevision})}]]</p>
+                    </div>
+                </div>
+
+                <!-- Filtro por estado (HU-17) -->
+                <nav class="g-filtro-estados" th:aria-label="#{admin.pedido.filtrar}">
+                    <a th:href="@{/admin/pedido/listado}" th:classappend="${estadoFiltro == null} ? 'actual'"
+                       th:aria-current="${estadoFiltro == null} ? 'page'">[[#{admin.pedido.todos}]] <span>[[${total}]]</span></a>
+                    <a th:each="e : ${estados}" th:href="@{/admin/pedido/listado(estado=${e})}"
+                       th:classappend="${estadoFiltro == e} ? 'actual'" th:aria-current="${estadoFiltro == e} ? 'page'">
+                        [[#{${e.clave}}]] <span>[[${conteos.get(e)}]]</span></a>
+                </nav>
+
+                <div class="g-pedidos-admin">
+                    <section class="g-tarjeta-admin">
+                        <div th:if="${pedidos.empty}" class="g-vacio">
+                            <p>[[#{admin.pedido.vacio}]]</p>
+                        </div>
+                        <div class="g-tabla-envoltura" th:unless="${pedidos.empty}">
+                            <table class="g-tabla">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">[[#{misPedidos.pedido}]]</th>
+                                        <th scope="col">[[#{admin.pedido.cliente}]]</th>
+                                        <th scope="col">[[#{misPedidos.total}]]</th>
+                                        <th scope="col">[[#{admin.pedido.pago}]]</th>
+                                        <th scope="col">[[#{misPedidos.estado}]]</th>
+                                        <th scope="col"><span class="g-sr">[[#{accion.acciones}]]</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="p : ${pedidos}" th:classappend="${seleccionado != null and p.idPedido == seleccionado.idPedido} ? 'seleccionado'">
+                                        <td><strong>[[${p.codigo}]]</strong><small class="g-tabla__sub">[[${@formato.diaMes(p.fechaCreacion)}]]</small></td>
+                                        <td>[[${p.usuario.nombre}]]</td>
+                                        <td class="g-precio">[[${@formato.colones(p.total)}]]</td>
+                                        <td>[[${p.sinpe} ? #{pago.sinpe} : #{admin.pedido.tarjeta}]]</td>
+                                        <td>
+                                            <span th:replace="~{general/fragmentos :: estado(${p.estado})}"></span>
+                                            <small class="g-tabla__sub" th:if="${p.estado.name() == 'PAGO_EN_REVISION'}">[[#{admin.pedido.venceEn(${p.horasParaVencer})}]]</small>
+                                            <small class="g-tabla__sub" th:if="${p.esperaComprobante}">[[#{admin.pedido.esperaComprobante}]]</small>
+                                            <small class="g-tabla__sub" th:if="${p.numeroGuia != null and p.estado.name() == 'ENVIADO'}">[[${p.numeroGuia}]]</small>
+                                            <small class="g-tabla__sub" th:if="${p.estado.name() == 'CANCELADO'}">[[#{admin.pedido.noVerificado}]]</small>
+                                        </td>
+                                        <td><a th:href="@{/admin/pedido/listado(estado=${estadoFiltro},ver=${p.idPedido})}" class="g-btn g-btn--secundario g-btn--sm">[[#{admin.pedido.revisar}]]</a></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Detalle del pedido elegido y acciones según su estado -->
+                    <aside th:if="${seleccionado != null}" th:with="p=${seleccionado}" class="g-tarjeta-admin g-pedido-detalle">
+                        <div class="g-pedido-detalle__cabeza">
+                            <h2>[[#{misPedidos.detalle(${p.codigo})}]]</h2>
+                            <span th:replace="~{general/fragmentos :: estado(${p.estado})}"></span>
+                        </div>
+                        <dl class="g-pedido-detalle__datos">
+                            <dt>[[#{admin.pedido.cliente}]]</dt><dd>[[${p.usuario.nombre}]]</dd>
+                            <dt>[[#{admin.pedido.correo}]]</dt><dd>[[${p.usuario.correo}]]</dd>
+                            <dt>[[#{misPedidos.fecha}]]</dt><dd>[[${@formato.fechaHora(p.fechaCreacion)}]]</dd>
+                            <dt>[[#{misPedidos.total}]]</dt><dd><strong>[[${@formato.colones(p.total)}]]</strong></dd>
+                            <dt>[[#{admin.pedido.pago}]]</dt>
+                            <dd>[[${p.sinpe} ? #{pago.sinpe} : #{confirmacion.tarjeta(${p.tarjetaMarca}, ${p.tarjetaUltimos})}]]</dd>
+                            <dt>[[#{confirmacion.entrega}]]</dt>
+                            <dd th:if="${p.envio}">[[${p.enGam} ? #{pago.envio.gam} : #{pago.envio.fuera}]] · [[${p.distrito}]], [[${p.canton}]], [[${p.provincia}]]</dd>
+                            <dd th:unless="${p.envio}">[[#{pago.retiro.titulo}]]</dd>
+                            <dt>[[#{admin.pedido.recibe}]]</dt><dd>[[${p.destinatario}]]<th:block th:if="${p.telefono != null}"> · [[${p.telefono}]]</th:block></dd>
+                        </dl>
+
+                        <div th:if="${p.regalo}" class="g-alerta g-alerta--info">
+                            <i class="fa-solid fa-gift" aria-hidden="true"></i>
+                            <div><strong>[[#{admin.pedido.esRegalo}]]</strong><p th:if="${p.mensajeRegalo != null}">«[[${p.mensajeRegalo}]]»</p></div>
+                        </div>
+
+                        <ul class="g-pedido-detalle__lineas">
+                            <li th:each="l : ${p.lineas}"><span>[[${l.cantidad}]] ×</span> [[${l.nombre}]]</li>
+                        </ul>
+
+                        <!-- Verificación del pago SINPE (HU-17) -->
+                        <th:block th:if="${p.estado.name() == 'PAGO_EN_REVISION'}">
+                            <div class="g-sinpe-revision">
+                                <h3>[[#{admin.pedido.comprobanteSinpe}]]</h3>
+                                <dl>
+                                    <dt>[[#{admin.pedido.numero}]]</dt><dd>[[${p.sinpeComprobante}]]</dd>
+                                    <dt>[[#{admin.pedido.montoComprobante}]]</dt><dd>[[${@formato.colones(p.sinpeMonto)}]]</dd>
+                                    <dt>[[#{admin.pedido.montoPedido}]]</dt><dd>[[${@formato.colones(p.total)}]]</dd>
+                                </dl>
+                                <p th:if="${p.montosCoinciden}" class="g-sinpe-revision__ok"><i class="fa-solid fa-check" aria-hidden="true"></i> [[#{admin.pedido.coinciden}]]</p>
+                                <p th:unless="${p.montosCoinciden}" class="g-sinpe-revision__mal"><i class="fa-solid fa-xmark" aria-hidden="true"></i> [[#{admin.pedido.noCoinciden}]]</p>
+                            </div>
+                            <p class="g-pedido-detalle__vence">[[#{admin.pedido.vence(${@formato.fechaHora(p.apartadoHasta)}, ${p.horasParaVencer})}]]</p>
+                            <p class="g-ayuda">[[#{admin.pedido.venceNota}]]</p>
+                            <div class="g-pedido-detalle__acciones">
+                                <form th:action="@{/admin/pedido/confirmar}" method="post">
+                                    <input type="hidden" name="idPedido" th:value="${p.idPedido}"/>
+                                    <input type="hidden" name="estado" th:value="${estadoFiltro}"/>
+                                    <button type="submit" class="g-btn g-btn--exito" th:disabled="${!p.montosCoinciden}">[[#{admin.pedido.confirmar}]]</button>
+                                </form>
+                                <details class="g-rechazo" th:open="${!p.montosCoinciden}">
+                                    <summary class="g-btn g-btn--peligro">[[#{admin.pedido.rechazar}]]</summary>
+                                    <form th:action="@{/admin/pedido/rechazar}" method="post">
+                                        <input type="hidden" name="idPedido" th:value="${p.idPedido}"/>
+                                        <input type="hidden" name="estado" th:value="${estadoFiltro}"/>
+                                        <label for="motivo" class="g-etiqueta">[[#{admin.pedido.motivo}]]</label>
+                                        <textarea id="motivo" name="motivo" class="g-textarea" rows="3" maxlength="255" required="required">[[${!p.montosCoinciden} ? #{admin.pedido.motivoSugerido(${@formato.colones(p.sinpeMonto)}, ${@formato.colones(p.total)})} : '']]</textarea>
+                                        <button type="submit" class="g-btn g-btn--peligro g-btn--bloque">[[#{admin.pedido.rechazarAvisar}]]</button>
+                                    </form>
+                                </details>
+                            </div>
+                        </th:block>
+
+                        <div th:if="${p.esperaComprobante}" class="g-alerta g-alerta--aviso">
+                            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                            <div>
+                                <p>[[#{admin.pedido.esperando(${@formato.fechaHora(p.apartadoHasta)})}]]</p>
+                                <p th:if="${p.motivoRechazo != null}"><strong>[[#{admin.pedido.ultimoRechazo}]]</strong> [[${p.motivoRechazo}]]</p>
+                            </div>
+                        </div>
+
+                        <!-- Preparación, envío con número de guía y entrega -->
+                        <form th:if="${p.estado.name() == 'PAGADO'}" th:action="@{/admin/pedido/preparar}" method="post" class="g-pedido-detalle__acciones">
+                            <input type="hidden" name="idPedido" th:value="${p.idPedido}"/>
+                            <input type="hidden" name="estado" th:value="${estadoFiltro}"/>
+                            <button type="submit" class="g-btn g-btn--primario g-btn--bloque">[[#{admin.pedido.preparar}]]</button>
+                        </form>
+                        <form th:if="${p.estado.name() == 'EN_PREPARACION' and p.envio}" th:action="@{/admin/pedido/enviar}" method="post" class="g-guia-form">
+                            <input type="hidden" name="idPedido" th:value="${p.idPedido}"/>
+                            <input type="hidden" name="estado" th:value="${estadoFiltro}"/>
+                            <label for="guia" class="g-etiqueta">[[#{admin.pedido.guia}]]</label>
+                            <input id="guia" name="guia" type="text" class="g-input" maxlength="13" required="required"
+                                   pattern="[A-Za-z]{2}[0-9]{9}[Cc][Rr]" placeholder="RR123456785CR"/>
+                            <p class="g-ayuda">[[#{admin.pedido.guiaAyuda}]]</p>
+                            <button type="submit" class="g-btn g-btn--primario g-btn--bloque">[[#{admin.pedido.marcarEnviado}]]</button>
+                        </form>
+                        <form th:if="${p.estado.name() == 'ENVIADO' or (p.estado.name() == 'EN_PREPARACION' and !p.envio)}"
+                              th:action="@{/admin/pedido/entregar}" method="post" class="g-pedido-detalle__acciones">
+                            <input type="hidden" name="idPedido" th:value="${p.idPedido}"/>
+                            <input type="hidden" name="estado" th:value="${estadoFiltro}"/>
+                            <p th:if="${p.numeroGuia != null}" class="g-guia"><span>[[#{misPedidos.guia}]]</span><strong>[[${p.numeroGuia}]]</strong></p>
+                            <button type="submit" class="g-btn g-btn--primario g-btn--bloque">[[${p.envio} ? #{admin.pedido.marcarEntregado} : #{admin.pedido.marcarRetirado}]]</button>
+                        </form>
+
+                        <div class="g-pedido-detalle__enlaces">
+                            <a th:href="@{/admin/pedido/{id}/paquete(id=${p.idPedido})}" target="_blank" rel="noopener" class="g-enlace">
+                                <i class="fa-solid fa-print" aria-hidden="true"></i> [[#{admin.pedido.paquete}]]</a>
+                            <th:block th:if="${p.claveComprobante != null}">
+                                <a th:href="@{/admin/pedido/{id}/comprobante.pdf(id=${p.idPedido})}" class="g-enlace"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> [[${p.factura} ? #{confirmacion.factura} : #{confirmacion.tiquete}]] PDF</a>
+                                <a th:href="@{/admin/pedido/{id}/comprobante.xml(id=${p.idPedido})}" class="g-enlace"><i class="fa-regular fa-file-code" aria-hidden="true"></i> XML</a>
+                            </th:block>
+                        </div>
+
+                        <!-- Historial de estados -->
+                        <h3 class="g-pedido-detalle__subtitulo">[[#{admin.pedido.historial}]]</h3>
+                        <ol class="g-historial">
+                            <li th:each="h : ${p.historial}">
+                                <span th:replace="~{general/fragmentos :: estado(${h.estado})}"></span>
+                                <small>[[${@formato.fechaHora(h.fecha)}]]</small>
+                                <p th:if="${h.nota != null}">[[${h.nota}]]</p>
+                            </li>
+                        </ol>
+                    </aside>
+                </div>
+            </main>
+        </div>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

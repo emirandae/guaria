@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{paquete.titulo(${pedido.codigo})})}"></head>
+    <body class="g-paquete">
+        <!-- Comprobante que va dentro del paquete (HU-15): si el pedido es un regalo no muestra precios -->
+        <main class="g-paquete__hoja">
+            <div class="g-paquete__acciones">
+                <button type="button" class="g-btn g-btn--primario js-imprimir"><i class="fa-solid fa-print" aria-hidden="true"></i> [[#{paquete.imprimir}]]</button>
+                <a th:href="@{/admin/pedido/listado(ver=${pedido.idPedido})}" class="g-btn g-btn--claro">[[#{paquete.volver}]]</a>
+            </div>
+            <header class="g-paquete__cabeza">
+                <div class="g-logo">
+                    <svg th:replace="~{general/fragmentos :: flor(38, '#6B2A6B', '#8A3F8A')}"></svg>
+                    <span class="g-logo__texto">
+                        <span class="g-logo__nombre">Guaria</span>
+                        <span class="g-logo__lema">[[#{plantilla.lema}]]</span>
+                    </span>
+                </div>
+                <div class="g-paquete__codigo">
+                    <strong>[[${pedido.regalo} ? #{paquete.regalo} : #{paquete.comprobante}]]</strong>
+                    <span>[[#{misPedidos.detalle(${pedido.codigo})}]] · [[${@formato.fecha(pedido.fechaCreacion)}]]</span>
+                </div>
+            </header>
+
+            <section class="g-paquete__para">
+                <small>[[#{paquete.para}]]</small>
+                <strong>[[${pedido.destinatario}]]</strong>
+                <span th:if="${pedido.envio}">[[${pedido.otrasSenas}]], [[${pedido.distrito}]], [[${pedido.canton}]], [[${pedido.provincia}]]</span>
+                <span th:unless="${pedido.envio}">[[#{pago.retiro.titulo}]]</span>
+            </section>
+
+            <section th:if="${pedido.regalo and pedido.mensajeRegalo != null}" class="g-paquete__mensaje">
+                <i class="fa-solid fa-gift" aria-hidden="true"></i>
+                <p>[[${pedido.mensajeRegalo}]]</p>
+            </section>
+
+            <table class="g-tabla g-paquete__tabla">
+                <thead>
+                    <tr>
+                        <th scope="col">[[#{paquete.cantidad}]]</th>
+                        <th scope="col">[[#{paquete.producto}]]</th>
+                        <th scope="col" th:unless="${pedido.regalo}">[[#{paquete.precio}]]</th>
+                        <th scope="col" th:unless="${pedido.regalo}">[[#{paquete.subtotal}]]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="l : ${pedido.lineas}">
+                        <td>[[${l.cantidad}]]</td>
+                        <td>[[${l.nombre}]]<small class="g-tabla__sub">[[${l.producto.artesano.nombreTaller}]] · [[${l.producto.artesano.provincia}]]</small></td>
+                        <td th:unless="${pedido.regalo}" class="g-precio" style="font-weight: 400">[[${@formato.colones(l.precio)}]]</td>
+                        <td th:unless="${pedido.regalo}" class="g-precio">[[${@formato.colones(l.subtotal)}]]</td>
+                    </tr>
+                </tbody>
+                <tfoot th:unless="${pedido.regalo}">
+                    <tr><td colspan="3">[[#{carrito.total}]]</td><td class="g-precio">[[${@formato.colones(pedido.total)}]]</td></tr>
+                </tfoot>
+            </table>
+            <p th:if="${pedido.regalo}" class="g-ayuda">[[#{paquete.sinPrecios}]]</p>
+            <p class="g-paquete__gracias">[[#{paquete.gracias}]]</p>
+        </main>
+    </body>
+</html>

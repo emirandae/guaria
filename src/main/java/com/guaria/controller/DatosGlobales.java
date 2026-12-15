@@ -5,6 +5,7 @@ import com.guaria.domain.Usuario;
 import com.guaria.service.CarritoService;
 import com.guaria.service.CategoriaService;
 import com.guaria.service.FavoritoService;
+import com.guaria.service.PedidoService;
 import com.guaria.service.UsuarioService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
@@ -31,13 +32,15 @@ public class DatosGlobales {
     private final CategoriaService categoriaService;
     private final CarritoService carritoService;
     private final FavoritoService favoritoService;
+    private final PedidoService pedidoService;
 
     public DatosGlobales(UsuarioService usuarioService, CategoriaService categoriaService,
-            CarritoService carritoService, FavoritoService favoritoService) {
+            CarritoService carritoService, FavoritoService favoritoService, PedidoService pedidoService) {
         this.usuarioService = usuarioService;
         this.categoriaService = categoriaService;
         this.carritoService = carritoService;
         this.favoritoService = favoritoService;
+        this.pedidoService = pedidoService;
     }
 
     @ModelAttribute
@@ -53,6 +56,7 @@ public class DatosGlobales {
         model.addAttribute("esCliente", false);
         model.addAttribute("cantidadCarrito", 0);
         model.addAttribute("favoritosIds", Collections.emptySet());
+        model.addAttribute("pedidosEnRevision", 0L);
         try {
             model.addAttribute("categoriasMenu", categoriaService.getCategorias(true));
             Optional<Usuario> actual = usuarioService.getUsuarioActual();
@@ -65,6 +69,10 @@ public class DatosGlobales {
                 model.addAttribute("esCliente", usuario.tieneRol(Rol.USER));
                 model.addAttribute("cantidadCarrito", carritoService.contarUnidades(usuario.getIdUsuario()));
                 model.addAttribute("favoritosIds", favoritoService.getIdsProductos(usuario.getIdUsuario()));
+                // Insignia del menú "Pedidos" del panel: pagos SINPE por verificar (HU-17)
+                if (usuario.tieneRol(Rol.VENDEDOR) || usuario.tieneRol(Rol.ADMIN)) {
+                    model.addAttribute("pedidosEnRevision", pedidoService.contarEnRevision());
+                }
             }
         } catch (RuntimeException e) {
             // Si la base de datos falla, la página de error todavía debe poder mostrarse

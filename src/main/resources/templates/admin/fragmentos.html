@@ -11,10 +11,13 @@
                 <i class="fa-solid fa-box-open" aria-hidden="true"></i>[[#{admin.productos}]]</a>
         </li>
         <li>
-            <span class="g-menu-admin__deshabilitado" th:title="#{admin.proximoAvance}">
+            <!-- Pedidos (HU-17): la insignia cuenta los pagos SINPE por verificar -->
+            <a th:href="@{/admin/pedido/listado}" th:classappend="${seccion == 'pedidos'} ? 'actual'"
+               th:aria-current="${seccion == 'pedidos'} ? 'page'">
                 <i class="fa-solid fa-receipt" aria-hidden="true"></i>[[#{admin.pedidos}]]
-                <span class="g-menu-admin__proximo">[[#{admin.pronto}]]</span>
-            </span>
+                <span th:if="${pedidosEnRevision != null and pedidosEnRevision > 0}" class="g-menu-admin__insignia"
+                      th:title="#{admin.pedido.porVerificar(${pedidosEnRevision})}">[[${pedidosEnRevision}]]</span>
+            </a>
         </li>
         <li>
             <a th:href="@{/admin/artesano/listado}" th:classappend="${seccion == 'artesanos'} ? 'actual'"
