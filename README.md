@@ -144,6 +144,4 @@ src/main/resources
 └── templates/                  vistas Thymeleaf (general/fragmentos.html con encabezado, pie y tarjetas)
 ```
 
-## Video de la presentación
 
-Enlace al video: *(agregar aquí el enlace de YouTube o de OneDrive antes de entregar)*
