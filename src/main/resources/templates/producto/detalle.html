@@ -36,7 +36,7 @@
                     <h1>[[${producto.nombre}]]</h1>
                     <div class="g-estrellas" th:if="${producto.numResenas != null and producto.numResenas > 0}">
                         <span th:replace="~{general/fragmentos :: estrellas(${producto.estrellas})}"></span>
-                        <span><strong>[[${producto.notaTexto}]]</strong> · [[#{producto.resenas(${producto.numResenas})}]]</span>
+                        <a href="#resenas" class="g-estrellas__enlace"><strong>[[${producto.notaTexto}]]</strong> · [[#{producto.resenas(${producto.numResenas})}]]</a>
                     </div>
                     <div class="g-detalle__precio">
                         <span class="g-precio">[[${@formato.colones(producto.precio)}]]</span>
@@ -123,6 +123,74 @@
                     <p>[[${producto.artesano.tecnica}]] · [[${producto.artesano.origen}]]</p>
                 </div>
                 <a th:href="@{/artesano/{id}(id=${producto.artesano.idArtesano})}" class="g-btn g-btn--secundario">[[#{producto.conocerTaller}]]</a>
+            </section>
+
+            <!-- Reseñas (HU-14): promedio, cantidad, distribución y las más recientes primero -->
+            <section class="g-resenas" id="resenas" aria-labelledby="tituloResenas">
+                <div class="g-resenas__resumen">
+                    <h2 id="tituloResenas">[[#{resena.titulo}]]</h2>
+                    <th:block th:unless="${resumenResenas.vacio}">
+                        <div class="g-resenas__promedio">
+                            <strong>[[${resumenResenas.promedioTexto}]]</strong>
+                            <div>
+                                <span th:replace="~{general/fragmentos :: estrellas(${resumenResenas.estrellas})}"></span>
+                                <span>[[#{resena.verificadas(${resumenResenas.total})}]]</span>
+                            </div>
+                        </div>
+                        <ul class="g-resenas__barras">
+                            <li th:each="fila : ${#numbers.sequence(0, 4)}">
+                                <span>[[#{resena.estrellas(${5 - fila})}]]</span>
+                                <span class="g-resenas__barra" aria-hidden="true"><span th:style="'width: ' + ${resumenResenas.porcentaje(fila)} + '%'"></span></span>
+                                <span>[[${resumenResenas.cantidades[fila]}]]</span>
+                            </li>
+                        </ul>
+                    </th:block>
+
+                    <!-- Solo quien recibió el producto puede calificarlo; si no, la opción no aparece -->
+                    <form th:if="${pedidoParaCalificar != null}" th:action="@{/resena/guardar}" th:object="${resenaForm}"
+                          method="post" class="g-calificar" novalidate="novalidate">
+                        <h3>[[#{resena.califica}]]</h3>
+                        <p>[[#{resena.recibiste(${@formato.fecha(pedidoParaCalificar.fechaEntrega)}, ${pedidoParaCalificar.codigo})}]]</p>
+                        <input type="hidden" name="idProducto" th:value="${producto.idProducto}"/>
+                        <fieldset class="g-calificar__estrellas">
+                            <legend class="g-etiqueta">[[#{resena.tuCalificacion}]]</legend>
+                            <th:block th:each="n : ${#numbers.sequence(5, 1)}">
+                                <input type="radio" name="estrellas" th:id="'estrella' + ${n}" th:value="${n}"
+                                       th:checked="${resenaForm.estrellas != null and resenaForm.estrellas == n}"/>
+                                <label th:for="'estrella' + ${n}" th:title="#{resena.estrellas(${n})}">
+                                    <i class="fa-solid fa-star" aria-hidden="true"></i><span class="g-sr">[[#{resena.estrellas(${n})}]]</span></label>
+                            </th:block>
+                        </fieldset>
+                        <th:block th:replace="~{general/fragmentos :: errores('estrellas')}"></th:block>
+                        <div class="g-campo">
+                            <label for="comentario">[[#{resena.comentario}]] <span class="g-opcional">[[#{resena.opcional}]]</span></label>
+                            <textarea id="comentario" th:field="*{comentario}" class="g-textarea js-contador" rows="4"
+                                      th:maxlength="${maximoComentario}" th:placeholder="#{resena.placeholder}"></textarea>
+                            <p class="g-contador-texto js-contador-texto" th:data-plantilla="#{admin.caracteres('{n}', ${maximoComentario})}"></p>
+                            <th:block th:replace="~{general/fragmentos :: errores('comentario')}"></th:block>
+                        </div>
+                        <button type="submit" class="g-btn g-btn--primario g-btn--bloque">[[#{resena.publicar}]]</button>
+                    </form>
+                    <p th:if="${yaCalifico}" class="g-alerta g-alerta--exito"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> [[#{resena.yaCalificaste}]]</p>
+                </div>
+
+                <div class="g-resenas__lista">
+                    <p th:if="${resumenResenas.vacio}" class="g-resenas__vacio">[[#{resena.vacio}]]</p>
+                    <th:block th:unless="${resumenResenas.vacio}">
+                        <p class="g-resenas__orden">[[#{resena.recientes}]]</p>
+                        <article th:each="r : ${resenas}" class="g-resena">
+                            <div class="g-resena__cabeza">
+                                <strong>[[${r.autor}]]</strong><span th:if="${r.lugar != null}"> · [[${r.lugar}]]</span>
+                                <time>[[${@formato.fechaCorta(r.fechaCreacion)}]]</time>
+                            </div>
+                            <span th:replace="~{general/fragmentos :: estrellas(${r.estrellas})}"></span>
+                            <p th:if="${r.comentario != null}">[[${r.comentario}]]</p>
+                        </article>
+                        <a th:if="${!todasLasResenas and resumenResenas.total > resenas.size()}"
+                           th:href="@{/producto/{id}(id=${producto.idProducto},resenas='todas')} + '#resenas'"
+                           class="g-btn g-btn--secundario">[[#{resena.verTodas(${resumenResenas.total})}]]</a>
+                    </th:block>
+                </div>
             </section>
 
             <section th:unless="${masDelArtesano.empty}" style="padding-bottom: 72px">
