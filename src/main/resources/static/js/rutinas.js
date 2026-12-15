@@ -366,8 +366,12 @@
             if (!salida) {
                 return;
             }
+            const maximo = parseInt(area.getAttribute('maxlength') || '0', 10);
             function actualizar() {
-                salida.textContent = salida.dataset.plantilla.replace('{n}', area.value.length);
+                // {n}: caracteres escritos; {r}: caracteres que quedan
+                salida.textContent = salida.dataset.plantilla
+                        .replace('{n}', area.value.length)
+                        .replace('{r}', Math.max(maximo - area.value.length, 0));
             }
             area.addEventListener('input', actualizar);
             actualizar();
@@ -428,6 +432,184 @@
         });
     }
 
+    // ------------------------------------------------------------ montos en colones: 56000 -> "₡56 000"
+    function colones(monto) {
+        return '\u20A1' + Math.round(monto).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+    }
+
+    function sinIva(total, porcentaje) {
+        return Math.round(total / (1 + porcentaje / 100) * 100) / 100;
+    }
+
+    // ------------------------------------------------------------ empacar para regalo en el carrito (HU-15)
+    function iniciarRegalo() {
+        const check = document.querySelector('.js-regalo-check');
+        if (!check) {
+            return;
+        }
+        const resumen = document.querySelector('.js-resumen-carrito');
+        check.addEventListener('change', function () {
+            document.querySelectorAll('.js-regalo-mensaje').forEach(function (el) {
+                el.hidden = !check.checked;
+            });
+            if (!resumen) {
+                return;
+            }
+            document.querySelectorAll('.js-regalo-linea').forEach(function (el) {
+                el.hidden = !check.checked;
+            });
+            const porcentaje = parseFloat(resumen.dataset.iva) || 13;
+            const total = (parseFloat(resumen.dataset.productos) || 0) + (check.checked ? (parseFloat(resumen.dataset.regalo) || 0) : 0);
+            const subtotal = sinIva(total, porcentaje);
+            resumen.querySelector('.js-subtotal').textContent = colones(subtotal);
+            resumen.querySelectorAll('.js-iva').forEach(function (el) {
+                el.textContent = colones(total - subtotal);
+            });
+            resumen.querySelector('.js-total').textContent = colones(total);
+        });
+    }
+
+    // ------------------------------------------------------------ entrega y pago (HU-09, HU-10, HU-11)
+    function iniciarPago() {
+        const form = document.querySelector('.js-pago');
+        if (!form) {
+            return;
+        }
+        const d = form.dataset;
+        let cantones = {};
+        try {
+            cantones = JSON.parse(d.cantones || '{}');
+        } catch (e) {
+            cantones = {};
+        }
+        const productos = parseFloat(d.productos) || 0;
+        const regalo = parseFloat(d.regalo) || 0;
+        const costoGam = parseFloat(d.gam) || 0;
+        const costoFuera = parseFloat(d.fuera) || 0;
+        const minimo = parseFloat(d.minimo) || 0;
+        const porcentaje = parseFloat(d.iva) || 13;
+        const provincia = form.querySelector('.js-provincia');
+        const canton = form.querySelector('.js-canton');
+        const boton = form.querySelector('.js-boton-pagar');
+
+        function elegido(nombre) {
+            const radio = form.querySelector('input[name="' + nombre + '"]:checked');
+            return radio ? radio.value : null;
+        }
+        function mostrar(selector, visible) {
+            form.querySelectorAll(selector).forEach(function (el) {
+                el.hidden = !visible;
+            });
+        }
+        // true si el cantón está en la GAM, false si no, null si todavía no se eligió
+        function enGam() {
+            const lista = cantones[provincia ? provincia.value : ''] || [];
+            const fila = lista.find(function (c) {
+                return canton && c[0] === canton.value;
+            });
+            return fila ? fila[1] : null;
+        }
+        function llenarCantones() {
+            const lista = cantones[provincia.value] || [];
+            const actual = canton.value;
+            canton.innerHTML = '';
+            const vacio = document.createElement('option');
+            vacio.value = '';
+            vacio.textContent = d.textoEligeOpcion;
+            canton.appendChild(vacio);
+            lista.forEach(function (c) {
+                const opcion = document.createElement('option');
+                opcion.value = c[0];
+                opcion.textContent = c[0];
+                opcion.selected = c[0] === actual;
+                canton.appendChild(opcion);
+            });
+        }
+        function actualizar() {
+            const envio = elegido('metodoEntrega') !== 'RETIRO';
+            const tarjeta = elegido('metodoPago') !== 'SINPE';
+            const factura = form.querySelector('.js-factura');
+            mostrar('.js-solo-envio', envio);
+            mostrar('.js-solo-retiro', !envio);
+            mostrar('.js-solo-tarjeta', tarjeta);
+            mostrar('.js-solo-sinpe', !tarjeta);
+            mostrar('.js-solo-factura', factura && factura.checked);
+
+            // Envío: GAM ₡2 500, fuera ₡3 500, gratis sobre ₡40 000, retiro ₡0 (HU-09)
+            const gam = enGam();
+            const gratis = productos >= minimo;
+            const costo = !envio || gratis ? 0 : (gam === false ? costoFuera : costoGam);
+            const total = productos + regalo + costo;
+            form.querySelectorAll('.js-costo-envio').forEach(function (el) {
+                el.textContent = costo === 0 ? d.textoGratis : colones(costo);
+                el.classList.toggle('g-gratis', costo === 0);
+            });
+            form.querySelectorAll('.js-total').forEach(function (el) {
+                el.textContent = colones(total);
+            });
+            form.querySelectorAll('.js-iva').forEach(function (el) {
+                el.textContent = colones(total - sinIva(total, porcentaje));
+            });
+            if (boton) {
+                boton.textContent = tarjeta ? d.textoPagar.replace('{monto}', colones(total)) : d.textoConfirmar;
+            }
+            const titulo = form.querySelector('.js-aviso-envio-titulo');
+            const dias = form.querySelector('.js-aviso-envio-dias');
+            if (titulo && dias) {
+                if (gam === null) {
+                    titulo.textContent = d.textoElige;
+                    dias.textContent = '';
+                } else {
+                    titulo.textContent = (gam ? d.textoGam : d.textoFuera) + ': ' + colones(gam ? costoGam : costoFuera)
+                            + (gratis ? ' \u2192 ' + d.textoGratisCompra : '');
+                    dias.textContent = d.textoDias.replace('{a}', gam ? 2 : 3).replace('{b}', gam ? 3 : 5);
+                }
+            }
+            const tipo = elegido('tipoCedula');
+            const ayuda = form.querySelector('.js-cedula-ayuda');
+            if (ayuda) {
+                ayuda.textContent = tipo === 'JURIDICA' ? d.textoCedulaJuridica : d.textoCedulaFisica;
+            }
+        }
+
+        if (provincia && canton) {
+            provincia.addEventListener('change', function () {
+                llenarCantones();
+                actualizar();
+            });
+            canton.addEventListener('change', actualizar);
+        }
+        form.querySelectorAll('.js-entrega, .js-metodo-pago, .js-factura, .js-tipo-cedula').forEach(function (el) {
+            el.addEventListener('change', actualizar);
+        });
+
+        // Número de tarjeta en grupos de 4 y vencimiento con el formato MM/AA
+        const numero = form.querySelector('.js-tarjeta');
+        if (numero) {
+            numero.addEventListener('input', function () {
+                const digitos = numero.value.replace(/\D/g, '').slice(0, 19);
+                numero.value = digitos.replace(/(\d{4})(?=\d)/g, '$1 ');
+            });
+        }
+        const vence = form.querySelector('.js-vencimiento');
+        if (vence) {
+            vence.addEventListener('input', function () {
+                const digitos = vence.value.replace(/\D/g, '').slice(0, 4);
+                vence.value = digitos.length > 2 ? digitos.slice(0, 2) + '/' + digitos.slice(2) : digitos;
+            });
+        }
+        actualizar();
+    }
+
+    // ------------------------------------------------------------ imprimir el comprobante del paquete
+    function iniciarImprimir() {
+        document.querySelectorAll('.js-imprimir').forEach(function (boton) {
+            boton.addEventListener('click', function () {
+                window.print();
+            });
+        });
+    }
+
     // ------------------------------------------------------------ errores del formulario: llevar al primero
     function enfocarError() {
         const invalido = document.querySelector('.g-invalido, .is-invalid');
@@ -450,6 +632,9 @@
         iniciarContadores();
         iniciarFotos();
         iniciarConfirmacion();
+        iniciarRegalo();
+        iniciarPago();
+        iniciarImprimir();
         enfocarError();
     });
 })();

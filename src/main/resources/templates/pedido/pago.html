@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{pago.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-contenedor">
+            <ol class="g-pasos" th:aria-label="#{carrito.pasos}">
+                <li class="hecho"><span><i class="fa-solid fa-check" aria-hidden="true"></i></span><a th:href="@{/carrito/listado}">[[#{carrito.paso1}]]</a></li>
+                <li class="actual" aria-current="step"><span>2</span>[[#{carrito.paso2}]]</li>
+                <li><span>3</span>[[#{carrito.paso3}]]</li>
+            </ol>
+            <h1 class="g-carrito__titulo">[[#{pago.titulo}]]</h1>
+
+            <!-- Tarjeta rechazada o sin unidades: el carrito queda intacto (HU-10) -->
+            <div th:if="${errorPago != null}" class="g-alerta g-alerta--error" role="alert">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                <div><strong>[[#{pago.noSeCompleto}]]</strong><p>[[${errorPago}]] [[#{pago.carritoIntacto}]]</p></div>
+            </div>
+
+            <form th:action="@{/pedido/pago}" th:object="${pagoForm}" method="post" novalidate="novalidate"
+                  class="g-carrito g-pago js-pago"
+                  th:data-cantones="${cantonesJson}" th:data-productos="${resumen.totalProductos}"
+                  th:data-regalo="${resumen.costoRegalo}" th:data-gam="${costoGam}" th:data-fuera="${costoFuera}"
+                  th:data-minimo="${minimoEnvioGratis}" th:data-iva="${resumen.porcentajeIva}"
+                  th:data-texto-gam="#{pago.envio.gam}" th:data-texto-fuera="#{pago.envio.fuera}"
+                  th:data-texto-dias="#{pago.envio.dias('{a}', '{b}')}" th:data-texto-gratis="#{pago.gratis}"
+                  th:data-texto-gratis-compra="#{pago.envio.gratisCompra}"
+                  th:data-texto-elige="#{pago.envio.eligeCanton}" th:data-texto-elige-opcion="#{pago.eligeCanton}"
+                  th:data-texto-pagar="#{pago.pagar('{monto}')}" th:data-texto-confirmar="#{pago.confirmarSinpe}"
+                  th:data-texto-cedula-fisica="#{pago.cedula.ayudaFisica}" th:data-texto-cedula-juridica="#{pago.cedula.ayudaJuridica}">
+                <div class="g-pago__secciones">
+                    <div th:if="${#fields.hasErrors('*')}" class="g-alerta g-alerta--error" role="alert">
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <p>[[#{pago.revisaCampos}]]</p>
+                    </div>
+
+                    <!-- Contacto -->
+                    <section class="g-pago__seccion g-pago__contacto">
+                        <div>
+                            <h2>[[#{pago.contacto}]]</h2>
+                            <p>[[${usuarioActual.nombre}]] · [[${usuarioActual.correo}]]</p>
+                        </div>
+                    </section>
+
+                    <!-- 1. Entrega (HU-09) -->
+                    <section class="g-pago__seccion" aria-labelledby="tituloEntrega">
+                        <h2 id="tituloEntrega">[[#{pago.entrega}]]</h2>
+                        <div class="g-opciones" role="radiogroup" aria-labelledby="tituloEntrega">
+                            <label class="g-opcion">
+                                <input type="radio" th:field="*{metodoEntrega}" value="ENVIO" class="js-entrega"/>
+                                <span class="g-opcion__texto">
+                                    <strong>[[#{pago.envio.titulo}]]</strong>
+                                    <small>[[#{pago.envio.costos(${@formato.colones(costoGam)}, ${@formato.colones(costoFuera)})}]]</small>
+                                </span>
+                            </label>
+                            <label class="g-opcion">
+                                <input type="radio" th:field="*{metodoEntrega}" value="RETIRO" class="js-entrega"/>
+                                <span class="g-opcion__texto">
+                                    <strong>[[#{pago.retiro.titulo}]]</strong>
+                                    <small>[[#{pago.retiro.resumen}]]</small>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div class="g-form-rejilla">
+                            <div class="g-campo doble">
+                                <label for="destinatario">[[#{pago.destinatario}]]</label>
+                                <input id="destinatario" type="text" th:field="*{destinatario}" class="g-input" maxlength="80"
+                                       autocomplete="name" th:classappend="${#fields.hasErrors('destinatario')} ? 'g-invalido'"/>
+                                <th:block th:replace="~{general/fragmentos :: errores('destinatario')}"></th:block>
+                            </div>
+                            <div class="g-campo doble">
+                                <label for="telefono">[[#{pago.telefono}]]</label>
+                                <input id="telefono" type="tel" th:field="*{telefono}" class="g-input" maxlength="8" inputmode="numeric"
+                                       autocomplete="tel-national" th:classappend="${#fields.hasErrors('telefono')} ? 'g-invalido'"/>
+                                <th:block th:replace="~{general/fragmentos :: errores('telefono')}"></th:block>
+                            </div>
+                        </div>
+
+                        <!-- Dirección: solo para el envío -->
+                        <div class="js-solo-envio" th:hidden="${!pagoForm.envio}">
+                            <div class="g-form-rejilla g-form-rejilla--3">
+                                <div class="g-campo">
+                                    <label for="provincia">[[#{pago.provincia}]]</label>
+                                    <select id="provincia" th:field="*{provincia}" class="g-select js-provincia"
+                                            th:classappend="${#fields.hasErrors('provincia')} ? 'g-invalido'">
+                                        <option value="">[[#{pago.eligeProvincia}]]</option>
+                                        <option th:each="p : ${provincias}" th:value="${p}" th:text="${p}"></option>
+                                    </select>
+                                    <th:block th:replace="~{general/fragmentos :: errores('provincia')}"></th:block>
+                                </div>
+                                <div class="g-campo">
+                                    <label for="canton">[[#{pago.canton}]]</label>
+                                    <select id="canton" th:field="*{canton}" class="g-select js-canton"
+                                            th:classappend="${#fields.hasErrors('canton')} ? 'g-invalido'">
+                                        <option value="">[[#{pago.eligeCanton}]]</option>
+                                        <option th:each="c : ${cantones}" th:value="${c}" th:text="${c}"></option>
+                                    </select>
+                                    <th:block th:replace="~{general/fragmentos :: errores('canton')}"></th:block>
+                                </div>
+                                <div class="g-campo">
+                                    <label for="distrito">[[#{pago.distrito}]]</label>
+                                    <input id="distrito" type="text" th:field="*{distrito}" class="g-input" maxlength="50"
+                                           th:classappend="${#fields.hasErrors('distrito')} ? 'g-invalido'"/>
+                                    <th:block th:replace="~{general/fragmentos :: errores('distrito')}"></th:block>
+                                </div>
+                            </div>
+                            <div class="g-campo">
+                                <label for="otrasSenas">[[#{pago.senas}]]</label>
+                                <input id="otrasSenas" type="text" th:field="*{otrasSenas}" class="g-input" maxlength="255"
+                                       th:placeholder="#{pago.senas.placeholder}"
+                                       th:classappend="${#fields.hasErrors('otrasSenas')} ? 'g-invalido'"/>
+                                <th:block th:replace="~{general/fragmentos :: errores('otrasSenas')}"></th:block>
+                            </div>
+                            <div class="g-aviso-envio js-aviso-envio" aria-live="polite">
+                                <i class="fa-solid fa-truck" aria-hidden="true"></i>
+                                <div>
+                                    <strong class="js-aviso-envio-titulo">
+                                        [[${resumen.envio.enGam} ? #{pago.envio.gam} : #{pago.envio.fuera}]]:
+                                        [[${@formato.colones(resumen.envio.enGam ? costoGam : costoFuera)}]]<th:block th:if="${resumen.envio.gratis}"> &rarr; [[#{pago.envio.gratisCompra}]]</th:block>
+                                    </strong>
+                                    <span class="js-aviso-envio-dias">[[#{pago.envio.dias(${resumen.envio.diasDesde}, ${resumen.envio.diasHasta})}]]</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Retiro en Sarchí: dirección y horario -->
+                        <div class="g-aviso-envio g-aviso-envio--retiro js-solo-retiro" th:hidden="${pagoForm.envio}">
+                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                            <div>
+                                <strong>[[#{pago.retiro.lugar}]]</strong>
+                                <span>[[#{pago.retiro.horario}]]</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 2. Pago (HU-10) -->
+                    <section class="g-pago__seccion" aria-labelledby="tituloPago">
+                        <h2 id="tituloPago">[[#{pago.metodo}]]</h2>
+                        <div class="g-opciones" role="radiogroup" aria-labelledby="tituloPago">
+                            <label class="g-opcion">
+                                <input type="radio" th:field="*{metodoPago}" value="TARJETA" class="js-metodo-pago"/>
+                                <span class="g-opcion__texto"><strong><i class="fa-regular fa-credit-card" aria-hidden="true"></i> [[#{pago.tarjeta}]]</strong></span>
+                            </label>
+                            <label class="g-opcion">
+                                <input type="radio" th:field="*{metodoPago}" value="SINPE" class="js-metodo-pago"/>
+                                <span class="g-opcion__texto"><strong><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> [[#{pago.sinpe}]]</strong></span>
+                            </label>
+                        </div>
+
+                        <div class="js-solo-tarjeta" th:hidden="${!pagoForm.tarjeta}">
+                            <div class="g-campo">
+                                <label for="numeroTarjeta">[[#{pago.numeroTarjeta}]]</label>
+                                <input id="numeroTarjeta" type="text" th:field="*{numeroTarjeta}" class="g-input js-tarjeta"
+                                       inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="0000 0000 0000 0000"
+                                       th:classappend="${#fields.hasErrors('numeroTarjeta')} ? 'g-invalido'"/>
+                                <th:block th:replace="~{general/fragmentos :: errores('numeroTarjeta')}"></th:block>
+                            </div>
+                            <div class="g-campo">
+                                <label for="nombreTarjeta">[[#{pago.nombreTarjeta}]]</label>
+                                <input id="nombreTarjeta" type="text" th:field="*{nombreTarjeta}" class="g-input" maxlength="60"
+                                       autocomplete="cc-name" th:placeholder="#{pago.nombreTarjeta.placeholder}"
+                                       th:classappend="${#fields.hasErrors('nombreTarjeta')} ? 'g-invalido'"/>
+                                <th:block th:replace="~{general/fragmentos :: errores('nombreTarjeta')}"></th:block>
+                            </div>
+                            <div class="g-form-rejilla">
+                                <div class="g-campo doble">
+                                    <label for="vencimiento">[[#{pago.vencimiento}]]</label>
+                                    <input id="vencimiento" type="text" th:field="*{vencimiento}" class="g-input js-vencimiento"
+                                           inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/AA"
+                                           th:classappend="${#fields.hasErrors('vencimiento')} ? 'g-invalido'"/>
+                                    <th:block th:replace="~{general/fragmentos :: errores('vencimiento')}"></th:block>
+                                </div>
+                                <div class="g-campo doble">
+                                    <label for="codigoSeguridad">[[#{pago.codigo}]]</label>
+                                    <input id="codigoSeguridad" type="password" th:field="*{codigoSeguridad}" class="g-input"
+                                           inputmode="numeric" autocomplete="cc-csc" maxlength="4" th:placeholder="#{pago.codigo.placeholder}"
+                                           th:classappend="${#fields.hasErrors('codigoSeguridad')} ? 'g-invalido'"/>
+                                    <th:block th:replace="~{general/fragmentos :: errores('codigoSeguridad')}"></th:block>
+                                </div>
+                            </div>
+                            <p class="g-nota-seguridad"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>[[#{pago.tarjeta.seguridad}]]</span></p>
+                        </div>
+
+                        <!-- SINPE Móvil: número de la tienda y monto exacto; el código del pedido se da al confirmar -->
+                        <div class="g-aviso-envio g-aviso-envio--sinpe js-solo-sinpe" th:hidden="${pagoForm.tarjeta}">
+                            <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+                            <div>
+                                <strong>[[#{pago.sinpe.numero(${numeroSinpe})}]]</strong>
+                                <span>[[#{pago.sinpe.explicacion}]]</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 3. Comprobante electrónico (HU-11) -->
+                    <section class="g-pago__seccion" aria-labelledby="tituloComprobante">
+                        <h2 id="tituloComprobante">[[#{pago.comprobante}]]</h2>
+                        <label class="g-check">
+                            <input type="checkbox" th:field="*{quiereFactura}" class="js-factura"/>
+                            <span th:utext="#{pago.quiereFactura}"></span>
+                        </label>
+                        <div class="js-solo-factura" th:hidden="${!pagoForm.quiereFactura}" style="margin-top: 16px">
+                            <div class="g-form-rejilla g-form-rejilla--3">
+                                <fieldset class="g-campo">
+                                    <legend class="g-etiqueta">[[#{pago.tipoCedula}]]</legend>
+                                    <label class="g-check"><input type="radio" th:field="*{tipoCedula}" value="FISICA" class="js-tipo-cedula"/><span>[[#{pago.cedula.fisica}]]</span></label>
+                                    <label class="g-check"><input type="radio" th:field="*{tipoCedula}" value="JURIDICA" class="js-tipo-cedula"/><span>[[#{pago.cedula.juridica}]]</span></label>
+                                </fieldset>
+                                <div class="g-campo">
+                                    <label for="cedula">[[#{pago.cedula}]]</label>
+                                    <input id="cedula" type="text" th:field="*{cedula}" class="g-input js-cedula" inputmode="numeric" maxlength="12"
+                                           th:classappend="${#fields.hasErrors('cedula')} ? 'g-invalido'"/>
+                                    <p class="g-ayuda js-cedula-ayuda">[[${pagoForm.tipoCedula != null and pagoForm.tipoCedula.name() == 'JURIDICA'} ? #{pago.cedula.ayudaJuridica} : #{pago.cedula.ayudaFisica}]]</p>
+                                    <th:block th:replace="~{general/fragmentos :: errores('cedula')}"></th:block>
+                                </div>
+                                <div class="g-campo">
+                                    <label for="nombreFactura">[[#{pago.nombreFactura}]]</label>
+                                    <input id="nombreFactura" type="text" th:field="*{nombreFactura}" class="g-input" maxlength="100"
+                                           th:classappend="${#fields.hasErrors('nombreFactura')} ? 'g-invalido'"/>
+                                    <th:block th:replace="~{general/fragmentos :: errores('nombreFactura')}"></th:block>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="g-ayuda" style="margin-top: 12px">[[#{pago.comprobante.ayuda(${usuarioActual.correo})}]]</p>
+                    </section>
+                </div>
+
+                <!-- Resumen del pedido: productos, empaque para regalo, envío y total -->
+                <aside class="g-resumen" th:aria-label="#{pago.tuPedido}">
+                    <h2>[[#{pago.tuPedido}]]</h2>
+                    <ul class="g-resumen__lineas">
+                        <li th:each="item : ${resumen.items}">
+                            <span>[[${item.producto.nombre}]] × [[${item.cantidad}]]</span>
+                            <span class="g-precio" style="font-weight: 600">[[${@formato.colones(item.subtotal)}]]</span>
+                        </li>
+                    </ul>
+                    <dl>
+                        <dt>[[#{pago.productos(${resumen.unidades})}]]</dt>
+                        <dd>[[${@formato.colones(resumen.totalProductos)}]]</dd>
+                        <th:block th:if="${regalo.activo}">
+                            <dt>[[#{regalo.empaque}]]</dt>
+                            <dd>[[${@formato.colones(resumen.costoRegalo)}]]</dd>
+                        </th:block>
+                        <dt>[[#{carrito.envio}]]</dt>
+                        <dd class="js-costo-envio" th:classappend="${resumen.envio.costo.signum() == 0} ? 'g-gratis'">[[${resumen.envio.costo.signum() == 0} ? #{pago.gratis} : ${@formato.colones(resumen.envio.costo)}]]</dd>
+                        <dt class="g-resumen__total">[[#{carrito.total}]]</dt>
+                        <dd class="g-resumen__total js-total">[[${@formato.colones(resumen.total)}]]</dd>
+                        <dt class="g-resumen__iva">[[#{carrito.incluyeIva(${resumen.porcentajeIva})}]]</dt>
+                        <dd class="g-resumen__iva js-iva">[[${@formato.colones(resumen.iva)}]]</dd>
+                    </dl>
+                    <button type="submit" class="g-btn g-btn--primario g-btn--bloque js-boton-pagar" style="margin-top: 20px">
+                        [[${pagoForm.tarjeta} ? #{pago.pagar(${@formato.colones(resumen.total)})} : #{pago.confirmarSinpe}]]
+                    </button>
+                    <p th:if="${regalo.activo}" class="g-resumen__nota"><i class="fa-solid fa-gift" aria-hidden="true"></i> [[#{pago.vaRegalo}]]</p>
+                    <p class="g-resumen__nota"><a th:href="@{/carrito/listado}" class="g-enlace">&larr; [[#{pago.volverCarrito}]]</a></p>
+                </aside>
+            </form>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

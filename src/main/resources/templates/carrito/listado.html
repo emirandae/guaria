@@ -61,25 +61,45 @@
                             </form>
                         </article>
                     </div>
+                    <!-- Empacar para regalo (HU-15): suma el costo del empaque y permite un mensaje de hasta 200 caracteres -->
+                    <form id="continuar" th:action="@{/carrito/continuar}" method="post" class="g-regalo js-regalo">
+                        <label class="g-check g-regalo__check">
+                            <input type="checkbox" name="regalo" value="true" th:checked="${regalo.activo}" class="js-regalo-check"/>
+                            <span><i class="fa-solid fa-gift" aria-hidden="true"></i> <strong>[[#{regalo.titulo(${@formato.colones(costoRegalo)})}]]</strong></span>
+                        </label>
+                        <p class="g-regalo__texto">[[#{regalo.texto}]]</p>
+                        <div class="g-campo g-regalo__mensaje js-regalo-mensaje" th:hidden="${!regalo.activo}">
+                            <label for="mensaje">[[#{regalo.mensaje}]]</label>
+                            <textarea id="mensaje" name="mensaje" class="g-textarea js-contador" rows="3"
+                                      th:maxlength="${maximoMensaje}" th:placeholder="#{regalo.placeholder}">[[${regalo.mensaje}]]</textarea>
+                            <div class="g-regalo__pie">
+                                <span>[[#{regalo.sinPrecios}]]</span>
+                                <span class="js-contador-texto" aria-live="polite" th:data-plantilla="#{regalo.quedan('{r}')}"></span>
+                            </div>
+                        </div>
+                    </form>
                     <p style="margin: 24px 0 0">
                         <a th:href="@{/catalogo}" class="g-enlace">&larr; [[#{carrito.seguir}]]</a>
                     </p>
                 </div>
 
-                <!-- Resumen: subtotal sin IVA, IVA (13 %) y total -->
-                <aside class="g-resumen" th:aria-label="#{carrito.resumen}">
+                <!-- Resumen: subtotal sin IVA, IVA (13 %), empaque para regalo y total -->
+                <aside class="g-resumen js-resumen-carrito" th:aria-label="#{carrito.resumen}"
+                       th:data-productos="${resumen.total}" th:data-regalo="${costoRegalo}" th:data-iva="${resumen.porcentajeIva}">
                     <h2>[[#{carrito.resumen}]]</h2>
                     <dl>
                         <dt>[[#{carrito.subtotal}]]</dt>
-                        <dd>[[${@formato.colones(resumen.subtotalSinIva)}]]</dd>
+                        <dd class="js-subtotal">[[${@formato.colones(subtotalCarrito)}]]</dd>
                         <dt>[[#{carrito.iva(${resumen.porcentajeIva})}]]</dt>
-                        <dd>[[${@formato.colones(resumen.iva)}]]</dd>
+                        <dd class="js-iva">[[${@formato.colones(ivaCarrito)}]]</dd>
+                        <dt class="js-regalo-linea" th:hidden="${!regalo.activo}">[[#{regalo.empaque}]]</dt>
+                        <dd class="js-regalo-linea" th:hidden="${!regalo.activo}">[[${@formato.colones(costoRegalo)}]]</dd>
                         <dt>[[#{carrito.envio}]]</dt>
                         <dd class="g-resumen__nota-envio">[[#{carrito.envioSiguiente}]]</dd>
                         <dt class="g-resumen__total">[[#{carrito.total}]]</dt>
-                        <dd class="g-resumen__total">[[${@formato.colones(resumen.total)}]]</dd>
+                        <dd class="g-resumen__total js-total">[[${@formato.colones(totalCarrito)}]]</dd>
                         <dt class="g-resumen__iva">[[#{carrito.incluyeIva(${resumen.porcentajeIva})}]]</dt>
-                        <dd class="g-resumen__iva">[[${@formato.colones(resumen.iva)}]]</dd>
+                        <dd class="g-resumen__iva js-iva">[[${@formato.colones(ivaCarrito)}]]</dd>
                     </dl>
                     <div class="g-progreso">
                         <span th:if="${resumen.envioGratis}">[[#{carrito.envioGratis}]]</span>
@@ -89,8 +109,8 @@
                             <span th:style="'width: ' + ${resumen.avanceEnvioGratis} + '%'"></span>
                         </div>
                     </div>
-                    <button type="button" class="g-btn g-btn--primario g-btn--bloque" disabled="disabled"
-                            th:title="#{carrito.pagoProximo}">[[#{carrito.continuar}]]</button>
+                    <!-- Pasa a "Entrega y pago" (HU-09, HU-10) con la opción de regalo -->
+                    <button type="submit" form="continuar" class="g-btn g-btn--primario g-btn--bloque">[[#{carrito.continuar}]]</button>
                     <p class="g-resumen__nota">[[#{carrito.pagoProximo}]]</p>
                 </aside>
             </div>

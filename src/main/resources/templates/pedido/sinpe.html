@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{sinpe.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-contenedor g-confirmacion">
+            <ol class="g-pasos" th:aria-label="#{carrito.pasos}">
+                <li class="hecho"><span><i class="fa-solid fa-check" aria-hidden="true"></i></span>[[#{carrito.paso1}]]</li>
+                <li class="hecho"><span><i class="fa-solid fa-check" aria-hidden="true"></i></span>[[#{carrito.paso2}]]</li>
+                <li class="actual" aria-current="step"><span>3</span>[[#{carrito.paso3}]]</li>
+            </ol>
+
+            <!-- Instrucciones de SINPE Móvil (HU-10): número de la tienda, monto exacto y código del pedido -->
+            <section class="g-confirmacion__cabeza">
+                <span class="g-confirmacion__icono g-confirmacion__icono--espera"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></span>
+                <h1>[[#{sinpe.h1}]]</h1>
+                <p class="g-confirmacion__codigo">[[#{sinpe.pedido(${pedido.codigo}, ${@formato.fecha(pedido.fechaCreacion)})}]]</p>
+                <span th:replace="~{general/fragmentos :: estado(${pedido.estado})}"></span>
+                <p>[[#{sinpe.intro(${@formato.fechaHora(pedido.apartadoHasta)})}]]</p>
+            </section>
+
+            <div th:if="${pedido.motivoRechazo != null}" class="g-alerta g-alerta--error" role="alert">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                <div><strong>[[#{sinpe.rechazado}]]</strong><p>[[${pedido.motivoRechazo}]]</p></div>
+            </div>
+            <div th:if="${errorPago != null}" class="g-alerta g-alerta--error" role="alert">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                <p>[[${errorPago}]]</p>
+            </div>
+
+            <ol class="g-sinpe-pasos">
+                <li>
+                    <span class="g-sinpe-pasos__numero">1</span>
+                    <div><small>[[#{sinpe.paso1}]]</small><strong>[[${numeroSinpe}]]</strong><span>Guaria Mercado Artesanal</span></div>
+                </li>
+                <li>
+                    <span class="g-sinpe-pasos__numero">2</span>
+                    <div><small>[[#{sinpe.paso2}]]</small><strong>[[${@formato.colones(pedido.total)}]]</strong><span>[[#{sinpe.exacto}]]</span></div>
+                </li>
+                <li>
+                    <span class="g-sinpe-pasos__numero">3</span>
+                    <div><small>[[#{sinpe.paso3}]]</small><strong>[[${pedido.codigo}]]</strong><span>[[#{sinpe.detalle}]]</span></div>
+                </li>
+            </ol>
+
+            <!-- Al registrar el comprobante el pedido pasa a "Pago en revisión" y los productos se apartan 24 horas -->
+            <section class="g-panel g-sinpe-form">
+                <h2>[[#{sinpe.registrar}]]</h2>
+                <p class="g-panel__intro">[[#{sinpe.registrarTexto}]]</p>
+                <form th:action="@{/pedido/{id}/sinpe(id=${pedido.idPedido})}" th:object="${comprobanteForm}" method="post" novalidate="novalidate">
+                    <div class="g-form-rejilla">
+                        <div class="g-campo doble">
+                            <label for="numero">[[#{sinpe.numero}]]</label>
+                            <input id="numero" type="text" th:field="*{numero}" class="g-input" inputmode="numeric" maxlength="25"
+                                   th:placeholder="#{sinpe.numero.placeholder}"
+                                   th:classappend="${#fields.hasErrors('numero')} ? 'g-invalido'"/>
+                            <th:block th:replace="~{general/fragmentos :: errores('numero')}"></th:block>
+                        </div>
+                        <div class="g-campo doble">
+                            <label for="monto">[[#{sinpe.monto}]]</label>
+                            <input id="monto" type="number" th:field="*{monto}" class="g-input" min="1" step="1"
+                                   th:classappend="${#fields.hasErrors('monto')} ? 'g-invalido'"/>
+                            <th:block th:replace="~{general/fragmentos :: errores('monto')}"></th:block>
+                        </div>
+                    </div>
+                    <div class="g-form-pie">
+                        <a th:href="@{/pedido/listado(ver=${pedido.idPedido})}" class="g-btn g-btn--secundario">[[#{sinpe.despues}]]</a>
+                        <button type="submit" class="g-btn g-btn--primario">[[#{sinpe.boton}]]</button>
+                    </div>
+                </form>
+            </section>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

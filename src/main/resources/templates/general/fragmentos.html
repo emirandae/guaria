@@ -77,6 +77,10 @@
                             <i class="fa-solid fa-gauge" aria-hidden="true"></i>[[#{plantilla.panel}]]</a>
                     </li>
                     <li th:if="${esCliente}">
+                        <a class="dropdown-item" th:href="@{/pedido/listado}">
+                            <i class="fa-solid fa-box" aria-hidden="true"></i>[[#{misPedidos.titulo}]]</a>
+                    </li>
+                    <li th:if="${esCliente}">
                         <a class="dropdown-item" th:href="@{/favorito/listado}">
                             <i class="fa-regular fa-heart" aria-hidden="true"></i>[[#{plantilla.misFavoritos}]]</a>
                     </li>
@@ -149,6 +153,7 @@
             <h2>[[#{pie.miCuenta}]]</h2>
             <ul>
                 <li th:unless="${sesionIniciada}"><a th:href="@{/login}">[[#{pie.ingresar}]]</a></li>
+                <li><a th:href="@{/pedido/listado}">[[#{misPedidos.titulo}]]</a></li>
                 <li><a th:href="@{/favorito/listado}">[[#{plantilla.misFavoritos}]]</a></li>
                 <li><a th:href="@{/carrito/listado}">[[#{plantilla.miCarrito}]]</a></li>
                 <li th:if="${esVendedor}"><a th:href="@{/admin/producto/listado}">[[#{plantilla.panel}]]</a></li>
@@ -218,6 +223,13 @@
         <i class="fa-regular fa-heart" aria-hidden="true"></i>
     </a>
 </article>
+
+<!-- Fragmento #8: errores de un campo del formulario (dentro de un th:object) -->
+<th:block th:fragment="errores(campo)"><p th:each="e : ${#fields.errors(campo)}" class="g-error-campo">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>[[${e}]]</span></p></th:block>
+
+<!-- Fragmento #9: insignia con el estado de un pedido (HU-12, HU-17) -->
+<span th:fragment="estado(e)" class="g-estado" th:classappend="${e.css}">[[#{${e.clave}}]]</span>
 
 <!-- Fragmento #7: estrellas de calificación -->
 <span th:fragment="estrellas(llenas)" class="g-estrellas__iconos" aria-hidden="true"><i

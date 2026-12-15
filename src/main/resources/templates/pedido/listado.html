@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{misPedidos.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-contenedor g-mi-cuenta">
+            <div class="g-mi-cuenta__cabeza">
+                <h1>[[#{plantilla.hola(${usuarioActual.primerNombre})}]]</h1>
+                <p>[[#{misPedidos.subtitulo}]]</p>
+            </div>
+            <div class="g-mi-cuenta__rejilla">
+                <!-- Menú de la cuenta -->
+                <nav class="g-mi-cuenta__menu" th:aria-label="#{plantilla.tuCuenta}">
+                    <a th:href="@{/pedido/listado}" class="actual" aria-current="page"><i class="fa-solid fa-box" aria-hidden="true"></i>[[#{misPedidos.titulo}]]</a>
+                    <a th:href="@{/favorito/listado}"><i class="fa-regular fa-heart" aria-hidden="true"></i>[[#{plantilla.misFavoritos}]]</a>
+                    <a th:href="@{/carrito/listado}"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>[[#{plantilla.miCarrito}]]</a>
+                    <form th:action="@{/logout}" method="post">
+                        <button type="submit"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>[[#{plantilla.salir}]]</button>
+                    </form>
+                </nav>
+
+                <div>
+                    <!-- Historial (HU-12): fecha, total y estado, del más reciente al más antiguo -->
+                    <section class="g-tarjeta-cuenta">
+                        <h2>[[#{misPedidos.titulo}]]</h2>
+                        <div th:if="${pedidos.empty}" class="g-vacio" style="margin-top: 12px">
+                            <span class="g-vacio__icono"><i class="fa-solid fa-box-open" aria-hidden="true"></i></span>
+                            <h3>[[#{misPedidos.vacio}]]</h3>
+                            <p>[[#{misPedidos.vacioTexto}]]</p>
+                            <a th:href="@{/catalogo}" class="g-btn g-btn--primario">[[#{inicio.explorar}]]</a>
+                        </div>
+                        <div class="g-tabla-envoltura" th:unless="${pedidos.empty}">
+                            <table class="g-tabla g-tabla--pedidos">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">[[#{misPedidos.pedido}]]</th>
+                                        <th scope="col">[[#{misPedidos.fecha}]]</th>
+                                        <th scope="col">[[#{misPedidos.productos}]]</th>
+                                        <th scope="col">[[#{misPedidos.total}]]</th>
+                                        <th scope="col">[[#{misPedidos.estado}]]</th>
+                                        <th scope="col"><span class="g-sr">[[#{accion.acciones}]]</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="p : ${pedidos}" th:classappend="${seleccionado != null and p.idPedido == seleccionado.idPedido} ? 'seleccionado'">
+                                        <td><strong>[[${p.codigo}]]</strong></td>
+                                        <td>[[${@formato.fechaCorta(p.fechaCreacion)}]]</td>
+                                        <td>[[#{misPedidos.unidades(${p.unidades})}]]</td>
+                                        <td class="g-precio">[[${@formato.colones(p.total)}]]</td>
+                                        <td><span th:replace="~{general/fragmentos :: estado(${p.estado})}"></span></td>
+                                        <td><a th:href="@{/pedido/listado(ver=${p.idPedido})} + '#detalle'" class="g-btn g-btn--secundario g-btn--sm">[[#{misPedidos.verDetalle}]]</a></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Detalle del pedido seleccionado: línea de tiempo y guía de Correos (HU-12) -->
+                    <section th:if="${seleccionado != null}" th:with="p=${seleccionado}" class="g-tarjeta-cuenta" id="detalle">
+                        <div class="g-detalle-pedido__cabeza">
+                            <h2>[[#{misPedidos.detalle(${p.codigo})}]]</h2>
+                            <span th:replace="~{general/fragmentos :: estado(${p.estado})}"></span>
+                        </div>
+
+                        <div th:if="${p.estado.name() == 'CANCELADO'}" class="g-alerta g-alerta--error" role="status">
+                            <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                            <p>[[#{misPedidos.cancelado}]]</p>
+                        </div>
+
+                        <!-- Pago SINPE pendiente: falta registrar el comprobante -->
+                        <div th:if="${p.esperaComprobante}" class="g-alerta g-alerta--aviso" role="status">
+                            <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+                            <div>
+                                <strong th:if="${p.motivoRechazo != null}">[[#{sinpe.rechazado}]] [[${p.motivoRechazo}]]</strong>
+                                <p>[[#{misPedidos.faltaComprobante(${@formato.colones(p.total)}, ${numeroSinpe}, ${p.codigo}, ${@formato.fechaHora(p.apartadoHasta)})}]]</p>
+                                <p style="margin-top: 8px"><a th:href="@{/pedido/{id}/sinpe(id=${p.idPedido})}" class="g-btn g-btn--primario g-btn--sm">[[#{sinpe.boton}]]</a></p>
+                            </div>
+                        </div>
+                        <div th:if="${p.estado.name() == 'PAGO_EN_REVISION'}" class="g-alerta g-alerta--info" role="status">
+                            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                            <p>[[#{misPedidos.enRevision(${p.sinpeComprobante}, ${@formato.fechaHora(p.apartadoHasta)})}]]</p>
+                        </div>
+
+                        <ol th:unless="${p.estado.name() == 'CANCELADO'}" class="g-linea-tiempo">
+                            <li th:each="paso, it : ${p.pasos}" th:classappend="${paso.hecho} ? 'hecho' : ''" th:aria-current="${paso.actual} ? 'step'">
+                                <span class="g-linea-tiempo__punto" aria-hidden="true">
+                                    <i th:if="${paso.hecho and !paso.actual}" class="fa-solid fa-check"></i>
+                                </span>
+                                <strong>[[#{${paso.estado.clave}}]]</strong>
+                                <small th:if="${paso.fecha != null}">[[${@formato.diaMes(paso.fecha)}]]</small>
+                                <small th:if="${paso.fecha == null and it.last and p.estado.pagado}">[[#{misPedidos.estimado(${@formato.diaMes(p.entregaDesde)}, ${@formato.diaMes(p.entregaHasta)})}]]</small>
+                            </li>
+                        </ol>
+
+                        <div th:if="${p.numeroGuia != null}" class="g-guia">
+                            <span>[[#{misPedidos.guia}]]</span>
+                            <strong>[[${p.numeroGuia}]]</strong>
+                        </div>
+
+                        <ul class="g-detalle-pedido__lineas">
+                            <li th:each="l : ${p.lineas}">
+                                <a th:if="${l.producto.activo}" th:href="@{/producto/{id}(id=${l.producto.idProducto})}">[[${l.nombre}]]</a>
+                                <span th:unless="${l.producto.activo}">[[${l.nombre}]]</span>
+                                × [[${l.cantidad}]]
+                                <span class="g-precio">[[${@formato.colones(l.subtotal)}]]</span>
+                                <a th:if="${p.estado.name() == 'ENTREGADO' and l.producto.activo}" class="g-enlace g-detalle-pedido__calificar"
+                                   th:href="@{/producto/{id}(id=${l.producto.idProducto})} + '#resenas'">
+                                    <i class="fa-regular fa-star" aria-hidden="true"></i> [[#{misPedidos.calificar}]]</a>
+                            </li>
+                        </ul>
+
+                        <dl class="g-detalle-pedido__datos">
+                            <dt>[[#{confirmacion.entrega}]]</dt>
+                            <dd th:if="${p.envio}">[[${p.destinatario}]] · [[${p.otrasSenas}]], [[${p.distrito}]], [[${p.canton}]], [[${p.provincia}]]</dd>
+                            <dd th:unless="${p.envio}">[[#{pago.retiro.lugar}]] · [[#{pago.retiro.horario}]]</dd>
+                            <dt>[[#{confirmacion.pago}]]</dt>
+                            <dd>
+                                <th:block th:unless="${p.sinpe}">[[#{confirmacion.tarjeta(${p.tarjetaMarca}, ${p.tarjetaUltimos})}]]</th:block>
+                                <th:block th:if="${p.sinpe}">[[#{pago.sinpe}]]</th:block>
+                                · [[#{confirmacion.total(${@formato.colones(p.total)})}]]
+                            </dd>
+                            <th:block th:if="${p.regalo}">
+                                <dt>[[#{misPedidos.regalo}]]</dt>
+                                <dd>[[#{confirmacion.regalo(${p.destinatario})}]]<th:block th:if="${p.mensajeRegalo != null}"> · «[[${p.mensajeRegalo}]]»</th:block></dd>
+                            </th:block>
+                            <th:block th:if="${p.claveComprobante != null}">
+                                <dt>[[${p.factura} ? #{confirmacion.factura} : #{confirmacion.tiquete}]]</dt>
+                                <dd>
+                                    <a th:href="@{/pedido/{id}/comprobante.pdf(id=${p.idPedido})}" class="g-enlace"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> PDF</a>
+                                    &nbsp;
+                                    <a th:href="@{/pedido/{id}/comprobante.xml(id=${p.idPedido})}" class="g-enlace"><i class="fa-regular fa-file-code" aria-hidden="true"></i> XML</a>
+                                </dd>
+                            </th:block>
+                        </dl>
+                        <p class="g-ayuda">[[#{misPedidos.avisos}]]</p>
+                    </section>
+                </div>
+            </div>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>

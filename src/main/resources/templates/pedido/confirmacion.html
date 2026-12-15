@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head(#{confirmacion.titulo})}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <main class="g-contenedor g-confirmacion">
+            <ol class="g-pasos" th:aria-label="#{carrito.pasos}">
+                <li class="hecho"><span><i class="fa-solid fa-check" aria-hidden="true"></i></span>[[#{carrito.paso1}]]</li>
+                <li class="hecho"><span><i class="fa-solid fa-check" aria-hidden="true"></i></span>[[#{carrito.paso2}]]</li>
+                <li class="actual" aria-current="step"><span>3</span>[[#{carrito.paso3}]]</li>
+            </ol>
+
+            <!-- Confirmación (HU-11): número de pedido, estado y resumen de la compra -->
+            <section class="g-confirmacion__cabeza">
+                <span class="g-confirmacion__icono" th:classappend="${!pedido.estado.pagado} ? 'g-confirmacion__icono--espera'">
+                    <i th:class="${pedido.estado.pagado} ? 'fa-solid fa-check' : 'fa-regular fa-clock'" aria-hidden="true"></i>
+                </span>
+                <h1>[[#{confirmacion.h1(${usuarioActual.primerNombre})}]]</h1>
+                <p class="g-confirmacion__codigo">[[#{sinpe.pedido(${pedido.codigo}, ${@formato.fecha(pedido.fechaCreacion)})}]]</p>
+                <span th:replace="~{general/fragmentos :: estado(${pedido.estado})}"></span>
+                <p th:if="${pedido.estado.pagado}">[[#{confirmacion.pagado(${usuarioActual.correo})}]]</p>
+                <p th:if="${pedido.estado.name() == 'PAGO_EN_REVISION'}">[[#{confirmacion.revision(${@formato.fechaHora(pedido.apartadoHasta)})}]]</p>
+            </section>
+
+            <div class="g-confirmacion__tarjetas">
+                <article class="g-mini">
+                    <h2><i class="fa-solid fa-truck" aria-hidden="true"></i> [[#{confirmacion.entrega}]]</h2>
+                    <th:block th:if="${pedido.envio}">
+                        <p>[[#{confirmacion.envioA(${pedido.distrito}, ${pedido.canton})}]]</p>
+                        <p th:if="${pedido.estado.pagado}"><strong>[[#{confirmacion.llega(${@formato.dia(pedido.entregaDesde)}, ${@formato.dia(pedido.entregaHasta)})}]]</strong></p>
+                        <p th:unless="${pedido.estado.pagado}"><strong>[[#{confirmacion.llegaDias(${pedido.enGam ? 2 : 3}, ${pedido.enGam ? 3 : 5})}]]</strong></p>
+                    </th:block>
+                    <th:block th:unless="${pedido.envio}">
+                        <p>[[#{pago.retiro.lugar}]]</p>
+                        <p><strong>[[#{pago.retiro.horario}]]</strong></p>
+                    </th:block>
+                    <p th:if="${pedido.regalo}" class="g-mini__nota"><i class="fa-solid fa-gift" aria-hidden="true"></i> [[#{confirmacion.regalo(${pedido.destinatario})}]]</p>
+                </article>
+                <article class="g-mini">
+                    <h2><i class="fa-regular fa-credit-card" aria-hidden="true"></i> [[#{confirmacion.pago}]]</h2>
+                    <p th:unless="${pedido.sinpe}">[[#{confirmacion.tarjeta(${pedido.tarjetaMarca}, ${pedido.tarjetaUltimos})}]]</p>
+                    <p th:if="${pedido.sinpe}">[[#{confirmacion.sinpe(${pedido.sinpeComprobante})}]]</p>
+                    <p><strong>[[#{confirmacion.total(${@formato.colones(pedido.total)})}]]</strong></p>
+                </article>
+                <article class="g-mini">
+                    <h2><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> [[${pedido.factura} ? #{confirmacion.factura} : #{confirmacion.tiquete}]]</h2>
+                    <p th:if="${pedido.factura}">[[#{confirmacion.aNombre(${pedido.nombreFactura}, ${pedido.cedulaTexto})}]]</p>
+                    <p th:unless="${pedido.factura}">[[#{confirmacion.sinCedula}]]</p>
+                    <th:block th:if="${pedido.claveComprobante != null}">
+                        <p><strong>[[#{confirmacion.enviada(${usuarioActual.correo})}]]</strong></p>
+                        <p class="g-mini__descargas">
+                            <a th:href="@{/pedido/{id}/comprobante.pdf(id=${pedido.idPedido})}" class="g-enlace"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> PDF</a>
+                            <a th:href="@{/pedido/{id}/comprobante.xml(id=${pedido.idPedido})}" class="g-enlace"><i class="fa-regular fa-file-code" aria-hidden="true"></i> XML</a>
+                        </p>
+                    </th:block>
+                    <p th:if="${pedido.claveComprobante == null}"><strong>[[#{confirmacion.cuandoVerifiquemos}]]</strong></p>
+                </article>
+            </div>
+
+            <section class="g-panel g-resumen-compra">
+                <h2>[[#{confirmacion.resumen}]]</h2>
+                <ul class="g-resumen-compra__lineas">
+                    <li th:each="l : ${pedido.lineas}">
+                        <img th:src="@{${l.producto.portada}}" alt=""/>
+                        <span>[[${l.nombre}]] × [[${l.cantidad}]]</span>
+                        <strong class="g-precio">[[${@formato.colones(l.subtotal)}]]</strong>
+                    </li>
+                </ul>
+                <dl>
+                    <th:block th:if="${pedido.regalo}">
+                        <dt>[[#{confirmacion.empaqueMensaje}]]</dt>
+                        <dd>[[${@formato.colones(pedido.costoRegalo)}]]</dd>
+                    </th:block>
+                    <dt>[[#{carrito.envio}]]</dt>
+                    <dd th:classappend="${pedido.costoEnvio.signum() == 0} ? 'g-gratis'">[[${pedido.costoEnvio.signum() == 0} ? #{pago.gratis} : ${@formato.colones(pedido.costoEnvio)}]]</dd>
+                    <dt class="g-resumen__total">[[#{carrito.total}]]</dt>
+                    <dd class="g-resumen__total">[[${@formato.colones(pedido.total)}]]</dd>
+                    <dt class="g-resumen__iva">[[#{carrito.incluyeIva(13)}]]</dt>
+                    <dd class="g-resumen__iva">[[${@formato.colones(pedido.iva)}]]</dd>
+                </dl>
+            </section>
+
+            <div class="g-confirmacion__acciones">
+                <a th:href="@{/pedido/listado(ver=${pedido.idPedido})}" class="g-btn g-btn--primario">[[#{confirmacion.verEstado}]]</a>
+                <a th:href="@{/catalogo}" class="g-btn g-btn--secundario">[[#{carrito.seguir}]]</a>
+            </div>
+        </main>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+    </body>
+</html>
