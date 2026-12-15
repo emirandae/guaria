@@ -24,6 +24,14 @@ public class ConstanteService {
     public static final String HORAS_ACTIVACION = "token.activacion.horas";
     public static final String MINUTOS_RECUPERACION = "token.recuperacion.minutos";
     public static final String FOTOS_MAXIMO = "producto.fotos.maximo";
+    public static final String ENVIO_GAM = "envio.costo.gam";
+    public static final String ENVIO_FUERA = "envio.costo.fuera";
+    public static final String REGALO_COSTO = "regalo.costo";
+    public static final String REGALO_MAXIMO = "regalo.mensaje.maximo";
+    public static final String SINPE_NUMERO = "sinpe.numero";
+    public static final String SINPE_HORAS = "sinpe.horas.verificacion";
+    public static final String RESENA_MAXIMO = "resena.comentario.maximo";
+    public static final String EMISOR_CEDULA = "emisor.cedula";
 
     private final ConstanteRepository constanteRepository;
 
