@@ -5,8 +5,11 @@
 
   Crea el esquema, el usuario de la aplicación, las tablas y los datos de
   ejemplo. Las contraseñas de los usuarios de prueba están cifradas con
-  BCrypt; la clave de los cuatro usuarios es: Guaria2026
+  BCrypt; la clave de todos los usuarios de prueba es: Guaria2026
 */
+
+-- Los textos del script van en UTF-8 (tildes, eñes y el símbolo ₡)
+SET NAMES utf8mb4;
 
 -- Sección de administración (ejecutar una vez en un entorno de desarrollo)
 drop database if exists guaria;
@@ -156,6 +159,97 @@ CREATE TABLE favorito (
   UNIQUE (id_usuario, id_producto),
   FOREIGN KEY fk_favorito_usuario (id_usuario) REFERENCES usuario(id_usuario),
   FOREIGN KEY fk_favorito_producto (id_producto) REFERENCES producto(id_producto))
+  ENGINE = InnoDB;
+
+-- Pedidos (HU-09 a HU-12, HU-15, HU-17). Los montos incluyen el IVA.
+-- El número del pedido que ve el cliente es GUA- más el id (GUA-10482).
+CREATE TABLE pedido (
+  id_pedido INT NOT NULL AUTO_INCREMENT,
+  id_usuario INT NOT NULL,
+  estado ENUM('RECIBIDO','PAGO_EN_REVISION','PAGADO','EN_PREPARACION','ENVIADO','ENTREGADO','CANCELADO') NOT NULL DEFAULT 'RECIBIDO',
+  metodo_entrega ENUM('ENVIO','RETIRO') NOT NULL,
+  destinatario VARCHAR(80) NOT NULL,
+  telefono VARCHAR(8) NULL,
+  provincia VARCHAR(20) NULL,
+  canton VARCHAR(50) NULL,
+  distrito VARCHAR(50) NULL,
+  otras_senas VARCHAR(255) NULL,
+  en_gam BOOLEAN NOT NULL DEFAULT TRUE,
+  costo_envio DECIMAL(12,2) NOT NULL DEFAULT 0,
+  regalo BOOLEAN NOT NULL DEFAULT FALSE,
+  mensaje_regalo VARCHAR(200) NULL,
+  costo_regalo DECIMAL(12,2) NOT NULL DEFAULT 0,
+  total_productos DECIMAL(12,2) NOT NULL,
+  total DECIMAL(12,2) NOT NULL,
+  iva DECIMAL(12,2) NOT NULL,
+  metodo_pago ENUM('TARJETA','SINPE') NOT NULL,
+  tarjeta_marca VARCHAR(20) NULL,
+  tarjeta_ultimos CHAR(4) NULL,
+  sinpe_comprobante VARCHAR(25) NULL,
+  sinpe_monto DECIMAL(12,2) NULL,
+  apartado_hasta DATETIME NULL,
+  motivo_rechazo VARCHAR(255) NULL,
+  numero_guia VARCHAR(20) NULL,
+  fecha_pago DATETIME NULL,
+  tipo_cedula ENUM('FISICA','JURIDICA') NULL,
+  cedula VARCHAR(10) NULL,
+  nombre_factura VARCHAR(100) NULL,
+  clave_comprobante CHAR(50) NULL,
+  consecutivo CHAR(20) NULL,
+  fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  fecha_modificacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_pedido),
+  INDEX ndx_pedido_estado (estado),
+  CHECK (total > 0),
+  CHECK (metodo_entrega = 'RETIRO' OR (provincia IS NOT NULL AND canton IS NOT NULL AND distrito IS NOT NULL)),
+  CHECK (cedula IS NULL OR (tipo_cedula = 'FISICA' AND cedula REGEXP '^[0-9]{9}$') OR (tipo_cedula = 'JURIDICA' AND cedula REGEXP '^[0-9]{10}$')),
+  FOREIGN KEY fk_pedido_usuario (id_usuario) REFERENCES usuario(id_usuario))
+  ENGINE = InnoDB;
+
+-- Productos de cada pedido, con el nombre y el precio al momento de la compra
+CREATE TABLE pedido_linea (
+  id_linea INT NOT NULL AUTO_INCREMENT,
+  id_pedido INT NOT NULL,
+  id_producto INT NOT NULL,
+  nombre VARCHAR(80) NOT NULL,
+  precio DECIMAL(12,2) NOT NULL CHECK (precio > 0),
+  cantidad INT UNSIGNED NOT NULL CHECK (cantidad > 0),
+  fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  fecha_modificacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_linea),
+  FOREIGN KEY fk_linea_pedido (id_pedido) REFERENCES pedido(id_pedido) ON DELETE CASCADE,
+  FOREIGN KEY fk_linea_producto (id_producto) REFERENCES producto(id_producto))
+  ENGINE = InnoDB;
+
+-- Cambios de estado de cada pedido, para la línea de tiempo del cliente (HU-12)
+CREATE TABLE pedido_historial (
+  id_historial INT NOT NULL AUTO_INCREMENT,
+  id_pedido INT NOT NULL,
+  estado ENUM('RECIBIDO','PAGO_EN_REVISION','PAGADO','EN_PREPARACION','ENVIADO','ENTREGADO','CANCELADO') NOT NULL,
+  nota VARCHAR(255) NULL,
+  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  fecha_modificacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_historial),
+  FOREIGN KEY fk_historial_pedido (id_pedido) REFERENCES pedido(id_pedido) ON DELETE CASCADE)
+  ENGINE = InnoDB;
+
+-- Reseñas de productos recibidos (HU-14): una por cliente y producto
+CREATE TABLE resena (
+  id_resena INT NOT NULL AUTO_INCREMENT,
+  id_producto INT NOT NULL,
+  id_usuario INT NOT NULL,
+  id_pedido INT NOT NULL,
+  estrellas TINYINT UNSIGNED NOT NULL CHECK (estrellas BETWEEN 1 AND 5),
+  comentario VARCHAR(500) NULL,
+  fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  fecha_modificacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_resena),
+  UNIQUE (id_usuario, id_producto),
+  INDEX ndx_resena_producto (id_producto),
+  FOREIGN KEY fk_resena_producto (id_producto) REFERENCES producto(id_producto),
+  FOREIGN KEY fk_resena_usuario (id_usuario) REFERENCES usuario(id_usuario),
+  FOREIGN KEY fk_resena_pedido (id_pedido) REFERENCES pedido(id_pedido))
   ENGINE = InnoDB;
 
 -- Tabla de roles
@@ -350,7 +444,9 @@ INSERT INTO ruta (ruta, id_rol) VALUES
 ('/admin/usuario/**', 1),
 ('/admin/**', 2),
 ('/carrito/**', 3),
-('/favorito/**', 3);
+('/favorito/**', 3),
+('/pedido/**', 3),
+('/resena/**', 3);
 
 -- Rutas públicas, no requieren rol
 INSERT INTO ruta (ruta, requiere_rol) VALUES
@@ -383,7 +479,15 @@ INSERT INTO constante (atributo, valor) VALUES
 ('token.activacion.horas', '24'),
 ('token.recuperacion.minutos', '30'),
 ('producto.stock.bajo', '3'),
-('producto.fotos.maximo', '5');
+('producto.fotos.maximo', '5'),
+('envio.costo.gam', '2500'),
+('envio.costo.fuera', '3500'),
+('regalo.costo', '1500'),
+('regalo.mensaje.maximo', '200'),
+('sinpe.numero', '8888-0000'),
+('sinpe.horas.verificacion', '24'),
+('resena.comentario.maximo', '500'),
+('emisor.cedula', '3101000000');
 
 -- Carrito guardado de la clienta de prueba
 INSERT INTO carrito_item (id_usuario, id_producto, cantidad) VALUES
@@ -392,3 +496,220 @@ INSERT INTO carrito_item (id_usuario, id_producto, cantidad) VALUES
 -- Favoritos de la clienta de prueba
 INSERT INTO favorito (id_usuario, id_producto) VALUES
 (3, 2), (3, 22), (3, 25), (3, 37);
+
+-- Clientes de ejemplo con pedidos y reseñas (clave: Guaria2026)
+INSERT INTO usuario (id_usuario, nombre, correo, telefono, password, activo) VALUES
+(5, 'Mariana Quesada', 'mariana.quesada@ejemplo.test', '83334444', '$2a$10$EM73xNF.rSHUTz63aLrAm.M6hoD1zsJlQAAH2MkZrDx3PPfQP8kaS', true),
+(6, 'Esteban Mora', 'esteban.mora@ejemplo.test', '84445555', '$2a$10$EM73xNF.rSHUTz63aLrAm.M6hoD1zsJlQAAH2MkZrDx3PPfQP8kaS', true),
+(7, 'Lucía Fernández', 'lucia.fernandez@ejemplo.test', '85556666', '$2a$10$EM73xNF.rSHUTz63aLrAm.M6hoD1zsJlQAAH2MkZrDx3PPfQP8kaS', true),
+(8, 'Pablo Jiménez', 'pablo.jimenez@ejemplo.test', '86667777', '$2a$10$EM73xNF.rSHUTz63aLrAm.M6hoD1zsJlQAAH2MkZrDx3PPfQP8kaS', true),
+(9, 'Sofía Castro', 'sofia.castro@ejemplo.test', '87778888', '$2a$10$EM73xNF.rSHUTz63aLrAm.M6hoD1zsJlQAAH2MkZrDx3PPfQP8kaS', true),
+(10, 'Diego Rojas', 'diego.rojas@ejemplo.test', '88889999', '$2a$10$EM73xNF.rSHUTz63aLrAm.M6hoD1zsJlQAAH2MkZrDx3PPfQP8kaS', true),
+(11, 'Valeria Chaves', 'valeria.chaves@ejemplo.test', '89990000', '$2a$10$EM73xNF.rSHUTz63aLrAm.M6hoD1zsJlQAAH2MkZrDx3PPfQP8kaS', true),
+(12, 'Gabriel Vega', 'gabriel.vega@ejemplo.test', '81112222', '$2a$10$EM73xNF.rSHUTz63aLrAm.M6hoD1zsJlQAAH2MkZrDx3PPfQP8kaS', true);
+
+INSERT INTO usuario_rol (id_usuario, id_rol) VALUES
+(5,3), (6,3), (7,3), (8,3), (9,3), (10,3), (11,3), (12,3);
+
+-- Pedidos de ejemplo en todos los estados (HU-09 a HU-12, HU-15, HU-17)
+INSERT INTO pedido (id_pedido, id_usuario, estado, metodo_entrega, destinatario, telefono, provincia, canton, distrito, otras_senas, en_gam, costo_envio, regalo, mensaje_regalo, costo_regalo, total_productos, total, iva, metodo_pago, tarjeta_marca, tarjeta_ultimos, sinpe_comprobante, sinpe_monto, apartado_hasta, numero_guia, fecha_pago, tipo_cedula, cedula, nombre_factura, clave_comprobante, consecutivo, fecha_creacion) VALUES
+(10105, 3, 'ENTREGADO', 'ENVIO', 'Andrea Solís', '86665555', 'Heredia', 'Heredia', 'San Francisco', '200 m norte de la escuela, casa verde de dos pisos', true, 0.00, false, NULL, 0.00, 41500.00, 41500.00, 4774.34, 'TARJETA', 'Visa', '4821', NULL, NULL, NULL, 'RR103738858CR', DATE_SUB(NOW(), INTERVAL 230399 MINUTE), 'FISICA', '112340567', 'Andrea Solís', CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 230399 MINUTE), '%d%m%y'), '003101000000', '00100001010000010105', '1', LPAD(MOD(10105 * 7919 + 13, 100000000), 8, '0')), '00100001010000010105', DATE_SUB(NOW(), INTERVAL 230400 MINUTE)),
+(10217, 3, 'ENTREGADO', 'RETIRO', 'Andrea Solís', '86665555', NULL, NULL, NULL, NULL, true, 0.00, false, NULL, 0.00, 12000.00, 12000.00, 1380.53, 'SINPE', NULL, NULL, '2026081902345678', 12000.00, NULL, NULL, DATE_SUB(NOW(), INTERVAL 143620 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 143620 MINUTE), '%d%m%y'), '003101000000', '00100001040000010217', '1', LPAD(MOD(10217 * 7919 + 13, 100000000), 8, '0')), '00100001040000010217', DATE_SUB(NOW(), INTERVAL 144000 MINUTE)),
+(10233, 5, 'ENTREGADO', 'ENVIO', 'Mariana Quesada', '83334444', 'San José', 'Montes de Oca', 'San Pedro', 'Del Mall San Pedro 300 m sur', true, 2500.00, false, NULL, 0.00, 28000.00, 30500.00, 3508.85, 'TARJETA', 'Mastercard', '4444', NULL, NULL, NULL, 'RR103786218CR', DATE_SUB(NOW(), INTERVAL 129599 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 129599 MINUTE), '%d%m%y'), '003101000000', '00100001040000010233', '1', LPAD(MOD(10233 * 7919 + 13, 100000000), 8, '0')), '00100001040000010233', DATE_SUB(NOW(), INTERVAL 129600 MINUTE)),
+(10260, 6, 'ENTREGADO', 'ENVIO', 'Esteban Mora', '84445555', 'Alajuela', 'San Carlos', 'Quesada', 'Barrio El Carmen, frente al parque', false, 0.00, false, NULL, 0.00, 45000.00, 45000.00, 5176.99, 'TARJETA', 'Visa', '4242', NULL, NULL, NULL, 'RR103796201CR', DATE_SUB(NOW(), INTERVAL 115199 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 115199 MINUTE), '%d%m%y'), '003101000000', '00100001040000010260', '1', LPAD(MOD(10260 * 7919 + 13, 100000000), 8, '0')), '00100001040000010260', DATE_SUB(NOW(), INTERVAL 115200 MINUTE)),
+(10288, 7, 'ENTREGADO', 'ENVIO', 'Lucía Fernández', '85556666', 'Cartago', 'Cartago', 'Oriental', 'Detrás de la basílica, casa 12', true, 0.00, false, NULL, 0.00, 69000.00, 69000.00, 7938.05, 'SINPE', NULL, NULL, '2026090412349876', 69000.00, NULL, 'RR103806561CR', DATE_SUB(NOW(), INTERVAL 100420 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 100420 MINUTE), '%d%m%y'), '003101000000', '00100001040000010288', '1', LPAD(MOD(10288 * 7919 + 13, 100000000), 8, '0')), '00100001040000010288', DATE_SUB(NOW(), INTERVAL 100800 MINUTE)),
+(10305, 8, 'ENTREGADO', 'ENVIO', 'Pablo Jiménez', '86667777', 'San José', 'Escazú', 'San Rafael', 'Condominio Los Laureles, casa 8', true, 2500.00, false, NULL, 0.00, 30700.00, 33200.00, 3819.47, 'TARJETA', 'Visa', '1881', NULL, NULL, NULL, 'RR103812859CR', DATE_SUB(NOW(), INTERVAL 86399 MINUTE), 'JURIDICA', '3101654321', 'Café La Esquina S. A.', CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 86399 MINUTE), '%d%m%y'), '003101000000', '00100001010000010305', '1', LPAD(MOD(10305 * 7919 + 13, 100000000), 8, '0')), '00100001010000010305', DATE_SUB(NOW(), INTERVAL 86400 MINUTE)),
+(10322, 9, 'ENTREGADO', 'ENVIO', 'Sofía Castro', '87778888', 'Guanacaste', 'Liberia', 'Liberia', 'Barrio Los Ángeles, 100 m este de la iglesia', false, 0.00, false, NULL, 0.00, 40500.00, 40500.00, 4659.29, 'TARJETA', 'Mastercard', '5100', NULL, NULL, NULL, 'RR103819145CR', DATE_SUB(NOW(), INTERVAL 71999 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 71999 MINUTE), '%d%m%y'), '003101000000', '00100001040000010322', '1', LPAD(MOD(10322 * 7919 + 13, 100000000), 8, '0')), '00100001040000010322', DATE_SUB(NOW(), INTERVAL 72000 MINUTE)),
+(10340, 10, 'ENTREGADO', 'ENVIO', 'Diego Rojas', '88889999', 'Heredia', 'Barva', 'San Pablo', 'Calle El Roble, portón negro', true, 0.00, false, NULL, 0.00, 47000.00, 47000.00, 5407.08, 'SINPE', NULL, NULL, '2026102512340011', 47000.00, NULL, 'RR103825804CR', DATE_SUB(NOW(), INTERVAL 57220 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 57220 MINUTE), '%d%m%y'), '003101000000', '00100001040000010340', '1', LPAD(MOD(10340 * 7919 + 13, 100000000), 8, '0')), '00100001040000010340', DATE_SUB(NOW(), INTERVAL 57600 MINUTE)),
+(10356, 11, 'ENTREGADO', 'RETIRO', 'Valeria Chaves', '89990000', NULL, NULL, NULL, NULL, true, 0.00, false, NULL, 0.00, 50500.00, 50500.00, 5809.73, 'TARJETA', 'Visa', '0005', NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 43199 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 43199 MINUTE), '%d%m%y'), '003101000000', '00100001040000010356', '1', LPAD(MOD(10356 * 7919 + 13, 100000000), 8, '0')), '00100001040000010356', DATE_SUB(NOW(), INTERVAL 43200 MINUTE)),
+(10368, 12, 'ENTREGADO', 'ENVIO', 'Gabriel Vega', '81112222', 'Puntarenas', 'Puntarenas', 'El Roble', 'Frente a la plaza de deportes', false, 0.00, false, NULL, 0.00, 40300.00, 40300.00, 4636.28, 'TARJETA', 'Visa', '7310', NULL, NULL, NULL, 'RR103836166CR', DATE_SUB(NOW(), INTERVAL 28799 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 28799 MINUTE), '%d%m%y'), '003101000000', '00100001040000010368', '1', LPAD(MOD(10368 * 7919 + 13, 100000000), 8, '0')), '00100001040000010368', DATE_SUB(NOW(), INTERVAL 28800 MINUTE)),
+(10377, 5, 'ENTREGADO', 'ENVIO', 'Mariana Quesada', '83334444', 'San José', 'Montes de Oca', 'San Pedro', 'Del Mall San Pedro 300 m sur', true, 2500.00, false, NULL, 0.00, 13700.00, 16200.00, 1863.72, 'SINPE', NULL, NULL, '2026113012347788', 16200.00, NULL, 'RR103839499CR', DATE_SUB(NOW(), INTERVAL 21220 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 21220 MINUTE), '%d%m%y'), '003101000000', '00100001040000010377', '1', LPAD(MOD(10377 * 7919 + 13, 100000000), 8, '0')), '00100001040000010377', DATE_SUB(NOW(), INTERVAL 21600 MINUTE)),
+(10391, 3, 'ENVIADO', 'ENVIO', 'Andrea Solís', '86665555', 'Heredia', 'Heredia', 'San Francisco', '200 m norte de la escuela, casa verde de dos pisos', true, 2500.00, false, NULL, 0.00, 18000.00, 20500.00, 2358.41, 'TARJETA', 'Visa', '4821', NULL, NULL, NULL, 'RR123456785CR', DATE_SUB(NOW(), INTERVAL 3119 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 3119 MINUTE), '%d%m%y'), '003101000000', '00100001040000010391', '1', LPAD(MOD(10391 * 7919 + 13, 100000000), 8, '0')), '00100001040000010391', DATE_SUB(NOW(), INTERVAL 3120 MINUTE)),
+(10402, 12, 'CANCELADO', 'ENVIO', 'Gabriel Vega', '81112222', 'Puntarenas', 'Puntarenas', 'El Roble', 'Frente a la plaza de deportes', false, 3500.00, false, NULL, 0.00, 11500.00, 15000.00, 1725.66, 'SINPE', NULL, NULL, '2026120612340099', 15000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 3060 MINUTE)),
+(10449, 7, 'ENVIADO', 'ENVIO', 'Lucía Fernández', '85556666', 'Limón', 'Talamanca', 'Bratsi', 'Hone Creek, 50 m oeste del cruce', false, 3500.00, false, NULL, 0.00, 35500.00, 39000.00, 4486.73, 'SINPE', NULL, NULL, '2026120812341234', 39000.00, NULL, 'RR123456808CR', DATE_SUB(NOW(), INTERVAL 2500 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2500 MINUTE), '%d%m%y'), '003101000000', '00100001040000010449', '1', LPAD(MOD(10449 * 7919 + 13, 100000000), 8, '0')), '00100001040000010449', DATE_SUB(NOW(), INTERVAL 2880 MINUTE)),
+(10455, 12, 'ENVIADO', 'ENVIO', 'Gabriel Vega', '81112222', 'San José', 'Curridabat', 'Granadilla', 'Residencial Altamonte, casa 21', true, 0.00, false, NULL, 0.00, 42500.00, 42500.00, 4889.38, 'TARJETA', 'Mastercard', '9001', NULL, NULL, NULL, 'RR123456799CR', DATE_SUB(NOW(), INTERVAL 2759 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2759 MINUTE), '%d%m%y'), '003101000000', '00100001040000010455', '1', LPAD(MOD(10455 * 7919 + 13, 100000000), 8, '0')), '00100001040000010455', DATE_SUB(NOW(), INTERVAL 2760 MINUTE)),
+(10468, 11, 'EN_PREPARACION', 'RETIRO', 'Valeria Chaves', '89990000', NULL, NULL, NULL, NULL, true, 0.00, false, NULL, 0.00, 22000.00, 22000.00, 2530.97, 'SINPE', NULL, NULL, '2026121112345566', 22000.00, NULL, NULL, DATE_SUB(NOW(), INTERVAL 2020 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2020 MINUTE), '%d%m%y'), '003101000000', '00100001040000010468', '1', LPAD(MOD(10468 * 7919 + 13, 100000000), 8, '0')), '00100001040000010468', DATE_SUB(NOW(), INTERVAL 2400 MINUTE)),
+(10470, 10, 'EN_PREPARACION', 'ENVIO', 'Diego Rojas', '88889999', 'Alajuela', 'Alajuela', 'San José', 'Urbanización La Trinidad, casa 4B', true, 2500.00, false, NULL, 0.00, 26300.00, 28800.00, 3313.27, 'TARJETA', 'Visa', '6623', NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 2039 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2039 MINUTE), '%d%m%y'), '003101000000', '00100001040000010470', '1', LPAD(MOD(10470 * 7919 + 13, 100000000), 8, '0')), '00100001040000010470', DATE_SUB(NOW(), INTERVAL 2040 MINUTE)),
+(10474, 9, 'PAGADO', 'ENVIO', 'Sofía Castro', '87778888', 'Guanacaste', 'Liberia', 'Liberia', 'Barrio Los Ángeles, 100 m este de la iglesia', false, 3500.00, false, NULL, 0.00, 24400.00, 27900.00, 3209.73, 'SINPE', NULL, NULL, '2026121312340404', 27900.00, NULL, NULL, DATE_SUB(NOW(), INTERVAL 1420 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1420 MINUTE), '%d%m%y'), '003101000000', '00100001040000010474', '1', LPAD(MOD(10474 * 7919 + 13, 100000000), 8, '0')), '00100001040000010474', DATE_SUB(NOW(), INTERVAL 1800 MINUTE)),
+(10476, 7, 'PAGO_EN_REVISION', 'ENVIO', 'Lucía Fernández', '85556666', 'Cartago', 'Cartago', 'Oriental', 'Detrás de la basílica, casa 12', true, 2500.00, false, NULL, 0.00, 16800.00, 19300.00, 2220.35, 'SINPE', NULL, NULL, '2026121415403891', 19300.00, DATE_ADD(DATE_SUB(NOW(), INTERVAL 1270 MINUTE), INTERVAL 24 HOUR), NULL, NULL, NULL, NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 1290 MINUTE)),
+(10479, 6, 'PAGO_EN_REVISION', 'ENVIO', 'Esteban Mora', '84445555', 'Alajuela', 'San Carlos', 'Quesada', 'Barrio El Carmen, frente al parque', false, 3500.00, false, NULL, 0.00, 37500.00, 41000.00, 4716.81, 'SINPE', NULL, NULL, '2026121418221307', 40000.00, DATE_ADD(DATE_SUB(NOW(), INTERVAL 1080 MINUTE), INTERVAL 24 HOUR), NULL, NULL, NULL, NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 1100 MINUTE)),
+(10480, 8, 'PAGADO', 'ENVIO', 'Pablo Jiménez', '86667777', 'San José', 'Escazú', 'San Rafael', 'Condominio Los Laureles, casa 8', true, 2500.00, false, NULL, 0.00, 24000.00, 26500.00, 3048.67, 'TARJETA', 'Visa', '1881', NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 599 MINUTE), NULL, NULL, NULL, CONCAT('506', DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 599 MINUTE), '%d%m%y'), '003101000000', '00100001040000010480', '1', LPAD(MOD(10480 * 7919 + 13, 100000000), 8, '0')), '00100001040000010480', DATE_SUB(NOW(), INTERVAL 600 MINUTE)),
+(10481, 5, 'PAGO_EN_REVISION', 'ENVIO', 'Rosa Quesada', '83334444', 'Heredia', 'Barva', 'Santa Lucía', 'Casa de la abuela, portón blanco', true, 2500.00, true, '¡Feliz cumpleaños, abuela! Con todo el cariño de Mariana.', 1500.00, 34900.00, 38900.00, 4475.22, 'SINPE', NULL, NULL, '2026121509150022', 38900.00, DATE_ADD(DATE_SUB(NOW(), INTERVAL 355 MINUTE), INTERVAL 24 HOUR), NULL, NULL, NULL, NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 375 MINUTE)),
+(10482, 8, 'RECIBIDO', 'ENVIO', 'Pablo Jiménez', '86667777', 'San José', 'Escazú', 'San Rafael', 'Condominio Los Laureles, casa 8', true, 2500.00, false, NULL, 0.00, 5600.00, 8100.00, 931.86, 'SINPE', NULL, NULL, NULL, NULL, DATE_ADD(DATE_SUB(NOW(), INTERVAL 120 MINUTE), INTERVAL 24 HOUR), NULL, NULL, NULL, NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 120 MINUTE));
+
+INSERT INTO pedido_linea (id_pedido, id_producto, nombre, precio, cantidad) VALUES
+(10105, 2, 'Vasija con motivo de jaguar', 28500.00, 1),
+(10105, 17, 'Café de Tarrazú tostado medio, 340 g', 6500.00, 2),
+(10217, 41, 'Jabón de cacao y miel', 3200.00, 2),
+(10217, 38, 'Miel cremada con canela, 250 g', 5600.00, 1),
+(10233, 1, 'Taza de cerámica chorotega', 12000.00, 1),
+(10233, 9, 'Plato decorativo con greca', 16000.00, 1),
+(10260, 1, 'Taza de cerámica chorotega', 12000.00, 2),
+(10260, 17, 'Café de Tarrazú tostado medio, 340 g', 6500.00, 1),
+(10260, 21, 'Chorreador de cenízaro con bolsita', 14500.00, 1),
+(10288, 25, 'Máscara boruca tallada', 45000.00, 1),
+(10288, 29, 'Bolso tejido en telar', 24000.00, 1),
+(10305, 37, 'Miel de bosque de Monteverde, 500 g', 7800.00, 2),
+(10305, 38, 'Miel cremada con canela, 250 g', 5600.00, 1),
+(10305, 19, 'Café en grano proceso miel, 500 g', 9500.00, 1),
+(10322, 1, 'Taza de cerámica chorotega', 12000.00, 1),
+(10322, 2, 'Vasija con motivo de jaguar', 28500.00, 1),
+(10340, 23, 'Carreta de Sarchí en miniatura', 15500.00, 1),
+(10340, 24, 'Tabla de picar de cenízaro', 18500.00, 1),
+(10340, 17, 'Café de Tarrazú tostado medio, 340 g', 6500.00, 2),
+(10356, 32, 'Hamaca de algodón', 38000.00, 1),
+(10356, 28, 'Caja pintada con motivos de carreta', 12500.00, 1),
+(10368, 14, 'Taza con asa de rama', 11000.00, 2),
+(10368, 16, 'Cuenco esmaltado verde', 13500.00, 1),
+(10368, 20, 'Café molido para chorreador, 250 g', 4800.00, 1),
+(10377, 18, 'Café de Tarrazú tostado oscuro, 340 g', 6500.00, 1),
+(10377, 22, 'Café natural de Los Santos, 340 g', 7200.00, 1),
+(10391, 40, 'Jabón de café y avena', 3200.00, 2),
+(10391, 37, 'Miel de bosque de Monteverde, 500 g', 7800.00, 1),
+(10391, 34, 'Chocolate 70 % de Talamanca, 100 g', 3800.00, 1),
+(10402, 31, 'Cartera pequeña con diseño boruca', 11500.00, 1),
+(10449, 30, 'Camino de mesa de algodón teñido', 19500.00, 1),
+(10449, 33, 'Cojín tejido con tintes naturales', 16000.00, 1),
+(10455, 5, 'Fuente para servir', 24500.00, 1),
+(10455, 7, 'Juego de 4 posavasos de barro', 9500.00, 1),
+(10455, 13, 'Portavelas de barro calado', 8500.00, 1),
+(10468, 26, 'Rueda de carreta decorativa', 22000.00, 1),
+(10470, 4, 'Plato hondo con greca', 16500.00, 1),
+(10470, 11, 'Maceta con engobe rojo', 9800.00, 1),
+(10474, 10, 'Juego de 2 tazas espresso', 14000.00, 1),
+(10474, 36, 'Nibs de cacao tostado, 200 g', 5200.00, 2),
+(10476, 35, 'Chocolate con café, 100 g', 4200.00, 2),
+(10476, 42, 'Bálsamo de labios de cera de abeja', 2800.00, 3),
+(10479, 6, 'Tinaja pequeña', 31000.00, 1),
+(10479, 43, 'Aceite corporal de coco y vainilla', 6500.00, 1),
+(10480, 3, 'Jarra de barro pulido', 19500.00, 1),
+(10480, 44, 'Sales de baño con hierbas', 4500.00, 1),
+(10481, 15, 'Juego de 4 platos de postre', 26000.00, 1),
+(10481, 27, 'Juego de cucharas de guanacaste', 8900.00, 1),
+(10482, 42, 'Bálsamo de labios de cera de abeja', 2800.00, 2);
+
+INSERT INTO pedido_historial (id_pedido, estado, nota, fecha) VALUES
+(10105, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 230400 MINUTE)),
+(10105, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 230399 MINUTE)),
+(10105, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 229319 MINUTE)),
+(10105, 'ENVIADO', 'Guía de Correos de Costa Rica', DATE_SUB(NOW(), INTERVAL 228599 MINUTE)),
+(10105, 'ENTREGADO', NULL, DATE_SUB(NOW(), INTERVAL 226439 MINUTE)),
+(10217, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 144000 MINUTE)),
+(10217, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026081902345678', DATE_SUB(NOW(), INTERVAL 143980 MINUTE)),
+(10217, 'PAGADO', 'Pago verificado', DATE_SUB(NOW(), INTERVAL 143620 MINUTE)),
+(10217, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 142540 MINUTE)),
+(10217, 'ENTREGADO', 'Retirado en Sarchí', DATE_SUB(NOW(), INTERVAL 140740 MINUTE)),
+(10233, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 129600 MINUTE)),
+(10233, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 129599 MINUTE)),
+(10233, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 128519 MINUTE)),
+(10233, 'ENVIADO', 'Guía de Correos de Costa Rica', DATE_SUB(NOW(), INTERVAL 127799 MINUTE)),
+(10233, 'ENTREGADO', NULL, DATE_SUB(NOW(), INTERVAL 125639 MINUTE)),
+(10260, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 115200 MINUTE)),
+(10260, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 115199 MINUTE)),
+(10260, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 114119 MINUTE)),
+(10260, 'ENVIADO', 'Guía de Correos de Costa Rica', DATE_SUB(NOW(), INTERVAL 113399 MINUTE)),
+(10260, 'ENTREGADO', NULL, DATE_SUB(NOW(), INTERVAL 109799 MINUTE)),
+(10288, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 100800 MINUTE)),
+(10288, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026090412349876', DATE_SUB(NOW(), INTERVAL 100780 MINUTE)),
+(10288, 'PAGADO', 'Pago verificado', DATE_SUB(NOW(), INTERVAL 100420 MINUTE)),
+(10288, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 99340 MINUTE)),
+(10288, 'ENVIADO', 'Guía de Correos de Costa Rica', DATE_SUB(NOW(), INTERVAL 98620 MINUTE)),
+(10288, 'ENTREGADO', NULL, DATE_SUB(NOW(), INTERVAL 96460 MINUTE)),
+(10305, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 86400 MINUTE)),
+(10305, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 86399 MINUTE)),
+(10305, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 85319 MINUTE)),
+(10305, 'ENVIADO', 'Guía de Correos de Costa Rica', DATE_SUB(NOW(), INTERVAL 84599 MINUTE)),
+(10305, 'ENTREGADO', NULL, DATE_SUB(NOW(), INTERVAL 82439 MINUTE)),
+(10322, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 72000 MINUTE)),
+(10322, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 71999 MINUTE)),
+(10322, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 70919 MINUTE)),
+(10322, 'ENVIADO', 'Guía de Correos de Costa Rica', DATE_SUB(NOW(), INTERVAL 70199 MINUTE)),
+(10322, 'ENTREGADO', NULL, DATE_SUB(NOW(), INTERVAL 66599 MINUTE)),
+(10340, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 57600 MINUTE)),
+(10340, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026102512340011', DATE_SUB(NOW(), INTERVAL 57580 MINUTE)),
+(10340, 'PAGADO', 'Pago verificado', DATE_SUB(NOW(), INTERVAL 57220 MINUTE)),
+(10340, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 56140 MINUTE)),
+(10340, 'ENVIADO', 'Guía de Correos de Costa Rica', DATE_SUB(NOW(), INTERVAL 55420 MINUTE)),
+(10340, 'ENTREGADO', NULL, DATE_SUB(NOW(), INTERVAL 53260 MINUTE)),
+(10356, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 43200 MINUTE)),
+(10356, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 43199 MINUTE)),
+(10356, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 42119 MINUTE)),
+(10356, 'ENTREGADO', 'Retirado en Sarchí', DATE_SUB(NOW(), INTERVAL 40319 MINUTE)),
+(10368, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 28800 MINUTE)),
+(10368, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 28799 MINUTE)),
+(10368, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 27719 MINUTE)),
+(10368, 'ENVIADO', 'Guía de Correos de Costa Rica', DATE_SUB(NOW(), INTERVAL 26999 MINUTE)),
+(10368, 'ENTREGADO', NULL, DATE_SUB(NOW(), INTERVAL 23399 MINUTE)),
+(10377, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 21600 MINUTE)),
+(10377, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026113012347788', DATE_SUB(NOW(), INTERVAL 21580 MINUTE)),
+(10377, 'PAGADO', 'Pago verificado', DATE_SUB(NOW(), INTERVAL 21220 MINUTE)),
+(10377, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 20140 MINUTE)),
+(10377, 'ENVIADO', 'Guía de Correos de Costa Rica', DATE_SUB(NOW(), INTERVAL 19420 MINUTE)),
+(10377, 'ENTREGADO', NULL, DATE_SUB(NOW(), INTERVAL 17260 MINUTE)),
+(10391, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 3120 MINUTE)),
+(10391, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 3119 MINUTE)),
+(10391, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 2039 MINUTE)),
+(10391, 'ENVIADO', 'Guía de Correos de Costa Rica RR123456785CR', DATE_SUB(NOW(), INTERVAL 1319 MINUTE)),
+(10402, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 3060 MINUTE)),
+(10402, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026120612340099', DATE_SUB(NOW(), INTERVAL 3040 MINUTE)),
+(10402, 'CANCELADO', 'Pago SINPE no verificado en 24 horas', DATE_SUB(NOW(), INTERVAL 1600 MINUTE)),
+(10449, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 2880 MINUTE)),
+(10449, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026120812341234', DATE_SUB(NOW(), INTERVAL 2860 MINUTE)),
+(10449, 'PAGADO', 'Pago verificado', DATE_SUB(NOW(), INTERVAL 2500 MINUTE)),
+(10449, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 1420 MINUTE)),
+(10449, 'ENVIADO', 'Guía de Correos de Costa Rica RR123456808CR', DATE_SUB(NOW(), INTERVAL 700 MINUTE)),
+(10455, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 2760 MINUTE)),
+(10455, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 2759 MINUTE)),
+(10455, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 1679 MINUTE)),
+(10455, 'ENVIADO', 'Guía de Correos de Costa Rica RR123456799CR', DATE_SUB(NOW(), INTERVAL 959 MINUTE)),
+(10468, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 2400 MINUTE)),
+(10468, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026121112345566', DATE_SUB(NOW(), INTERVAL 2380 MINUTE)),
+(10468, 'PAGADO', 'Pago verificado', DATE_SUB(NOW(), INTERVAL 2020 MINUTE)),
+(10468, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 940 MINUTE)),
+(10470, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 2040 MINUTE)),
+(10470, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 2039 MINUTE)),
+(10470, 'EN_PREPARACION', NULL, DATE_SUB(NOW(), INTERVAL 959 MINUTE)),
+(10474, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 1800 MINUTE)),
+(10474, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026121312340404', DATE_SUB(NOW(), INTERVAL 1780 MINUTE)),
+(10474, 'PAGADO', 'Pago verificado', DATE_SUB(NOW(), INTERVAL 1420 MINUTE)),
+(10476, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 1290 MINUTE)),
+(10476, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026121415403891', DATE_SUB(NOW(), INTERVAL 1270 MINUTE)),
+(10479, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 1100 MINUTE)),
+(10479, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026121418221307', DATE_SUB(NOW(), INTERVAL 1080 MINUTE)),
+(10480, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 600 MINUTE)),
+(10480, 'PAGADO', 'Pago aprobado por el banco', DATE_SUB(NOW(), INTERVAL 599 MINUTE)),
+(10481, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 375 MINUTE)),
+(10481, 'PAGO_EN_REVISION', 'Comprobante SINPE 2026121509150022', DATE_SUB(NOW(), INTERVAL 355 MINUTE)),
+(10482, 'RECIBIDO', NULL, DATE_SUB(NOW(), INTERVAL 120 MINUTE));
+
+-- Reseñas de clientes que recibieron sus pedidos (HU-14)
+INSERT INTO resena (id_producto, id_usuario, id_pedido, estrellas, comentario, fecha_creacion) VALUES
+(17, 3, 10105, 5, 'Llega fresquísimo y huele delicioso desde que se abre la bolsa. Ya es mi café de todos los días.', DATE_SUB(NOW(), INTERVAL 221760 MINUTE)),
+(41, 3, 10217, 5, 'Deja la piel suave y el olor a cacao es muy rico. Lo retiré en Sarchí sin ningún problema.', DATE_SUB(NOW(), INTERVAL 135360 MINUTE)),
+(1, 5, 10233, 5, 'Llegó muy bien empacada. El grabado se ve todavía más lindo en persona.', DATE_SUB(NOW(), INTERVAL 120960 MINUTE)),
+(9, 5, 10233, 4, 'Muy bonito para la sala. Los colores son un poco más oscuros que en la foto.', DATE_SUB(NOW(), INTERVAL 120960 MINUTE)),
+(1, 6, 10260, 5, 'Compré dos para regalar y encantaron. Se nota que están hechas a mano.', DATE_SUB(NOW(), INTERVAL 106560 MINUTE)),
+(17, 6, 10260, 5, 'Excelente café, con notas a chocolate como dice la descripción.', DATE_SUB(NOW(), INTERVAL 106560 MINUTE)),
+(21, 6, 10260, 4, 'Buen chorreador, la madera es muy bonita. Las bolsitas son un poco pequeñas.', DATE_SUB(NOW(), INTERVAL 106560 MINUTE)),
+(25, 7, 10288, 5, 'Una pieza impresionante. Vino con una tarjeta que cuenta la historia del Juego de los Diablitos.', DATE_SUB(NOW(), INTERVAL 92160 MINUTE)),
+(29, 7, 10288, 5, 'Los colores son preciosos y la tela es muy resistente.', DATE_SUB(NOW(), INTERVAL 92160 MINUTE)),
+(37, 8, 10305, 5, 'La mejor miel que he probado. Se nota que no está calentada.', DATE_SUB(NOW(), INTERVAL 77760 MINUTE)),
+(38, 8, 10305, 4, 'Muy rica con pan tostado. El frasco es pequeño para el precio.', DATE_SUB(NOW(), INTERVAL 77760 MINUTE)),
+(19, 8, 10305, 5, 'Dulce y afrutado, perfecto para el chorreador.', DATE_SUB(NOW(), INTERVAL 77760 MINUTE)),
+(1, 9, 10322, 4, 'Muy linda, aunque es un poco más pequeña de lo que esperaba. Revisen las medidas antes de comprar.', DATE_SUB(NOW(), INTERVAL 63360 MINUTE)),
+(2, 9, 10322, 5, 'El jaguar está pintado con mucho detalle. Llegó perfecta hasta Liberia.', DATE_SUB(NOW(), INTERVAL 63360 MINUTE)),
+(23, 10, 10340, 5, 'La pintura es increíble, parece una carreta de verdad en pequeño.', DATE_SUB(NOW(), INTERVAL 48960 MINUTE)),
+(24, 10, 10340, 5, 'Madera muy pesada y bien terminada. Se ve que va a durar muchos años.', DATE_SUB(NOW(), INTERVAL 48960 MINUTE)),
+(17, 10, 10340, 4, 'Muy buen café. Me gustaría que también lo vendieran molido.', DATE_SUB(NOW(), INTERVAL 48960 MINUTE)),
+(32, 11, 10356, 5, 'Súper cómoda y bien tejida. La retiré en Sarchí y me explicaron cómo colgarla.', DATE_SUB(NOW(), INTERVAL 34560 MINUTE)),
+(28, 11, 10356, 4, 'Bonita caja, ideal para guardar recuerdos.', DATE_SUB(NOW(), INTERVAL 34560 MINUTE)),
+(14, 12, 10368, 5, 'Me encanta el detalle del asa. Aguanta perfecto el lavaplatos.', DATE_SUB(NOW(), INTERVAL 20160 MINUTE)),
+(16, 12, 10368, 4, 'El verde es precioso. Es un poco más hondo de lo que pensaba.', DATE_SUB(NOW(), INTERVAL 20160 MINUTE)),
+(20, 12, 10368, 5, 'Molido justo para el chorreador, como lo prometen.', DATE_SUB(NOW(), INTERVAL 20160 MINUTE)),
+(18, 5, 10377, 4, 'Intenso y con mucho cuerpo. Bueno para espresso.', DATE_SUB(NOW(), INTERVAL 12960 MINUTE)),
+(22, 5, 10377, 5, 'Las notas a mora son reales. Ojalá vuelva pronto a tener existencias.', DATE_SUB(NOW(), INTERVAL 12960 MINUTE));
+
+-- La calificación y la cantidad de reseñas de cada producto salen de la tabla resena
+UPDATE producto p LEFT JOIN (SELECT id_producto, ROUND(AVG(estrellas), 1) AS promedio, COUNT(*) AS cantidad
+  FROM resena GROUP BY id_producto) r ON r.id_producto = p.id_producto
+SET p.calificacion = COALESCE(r.promedio, 0), p.num_resenas = COALESCE(r.cantidad, 0);
